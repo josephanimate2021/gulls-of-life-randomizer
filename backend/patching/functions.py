@@ -103,10 +103,12 @@ def remove_additional_fileselect_options(parsed_sym: sym, asm_code: dict):
     asm_code[f"{bank}/{simple_hex(int(offset, 16) - 10, 4)}/"] = "db $02"
 
 
-def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data: dict, rom_flags: RomGlobalFlags | None, asm_code: dict) -> None:
+def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data: dict, rom_flags: RomGlobalFlags | None, asm_code: dict, settings_copy: dict) -> None:
     """
     Removes unnecessary cutscenes and interactions from the ROM data.
     """
+    if patch_data["vanilaize_rom"]:
+        pass
     groups: list[list[str | int | list[int]]] = [["group1MapaaObjectData", 0]] if not patch_data["show_ballade_cutscenes"] else []
     if not patch_data["show_ballade_cutscenes"]:
         rooms_for_applyflag40 = [] # for cutscenes with INTERAC_MARINE (and a few others)
@@ -119,7 +121,15 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
         if patch_data["romhack_version"] not in ["0.1", "0.2"]:
             if not using_onedungeon_version(patch_data):
                 # D1
-                groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
+                if not settings_copy["open_all_islands"]:
+                    groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
+                else:
+                    groups.pop()
+
+                    # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
+                    marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
+                    bank, offset = marineBeachScriptAddr.__str__().split(":")
+                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
 
                 # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
@@ -138,25 +148,26 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = ( # TODO: dream notebook check
                     f"db giveitem,$12,$00"
                 )
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $02" # Modify the ending to be 2 so that the modified beach script is called.
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 23, 4)}/"] = f"db $42" # (wWarpDestPos) Same thing here.
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 31, 4)}/"] = f"db $81" # (wWarpDestGroup) And here.
 
-                # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
-                marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
-                bank, offset = marinEndingBeachAddr.__str__().split(":")
-                offsetAsInt = int(offset, 16)
-                asm_code[f"{bank}/{offset}/"] = (
-                    "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
-                    "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2
-                    "db writememory\n"
-                    "dw wBalladeEnding\n"
-                    "db $00\n"
-                    "db enablemenu\n"
-                    "db enableinput\n"
-                    "db scriptend"
-                )
+                if not settings_copy["open_all_islands"]:
+                    # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
+                    marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
+                    bank, offset = marinEndingBeachAddr.__str__().split(":")
+                    offsetAsInt = int(offset, 16)
+                    asm_code[f"{bank}/{offset}/"] = (
+                        "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
+                        "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2
+                        "db writememory\n"
+                        "dw wBalladeEnding\n"
+                        "db $00\n"
+                        "db enablemenu\n"
+                        "db enableinput\n"
+                        "db scriptend"
+                    )
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
@@ -165,8 +176,10 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 offsetAsInt = int(offset, 16) + 4
                 asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw setEndFlagsD2beg"
                 asm_code[f"{bank}//setEndFlagsD2beg"] = (
-                    f"db $0{ENDINGS_ENUM.index('END_SOUND')},$d0\n"
-                    f"db $0{ENDINGS_ENUM.index('END_FLAG')},$52\n"
+                    (
+                        f"db $0{ENDINGS_ENUM.index('END_SOUND')},$d0\n"
+                        f"db $0{ENDINGS_ENUM.index('END_FLAG')},$52\n"
+                    ) if not settings_copy["open_all_islands"] else ""
                     f"db $0{ENDINGS_ENUM.index('END_STEP')},$11"
                 )
                 offsetAsInt += 6
@@ -186,7 +199,13 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     for i in range(3, 8):
                         offsetAsInt += 6
                         asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
-                        asm_code[f"{bank}//setEndFlagsD{i}"] = f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\ndb $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\ndb $0{ENDINGS_ENUM.index('END_DONE')}"
+                        asm_code[f"{bank}//setEndFlagsD{i}"] = (
+                            (
+                                f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
+                                f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
+                            ) if not settings_copy["open_all_islands"] else ""
+                            f"db $0{ENDINGS_ENUM.index('END_DONE')}"
+                        )
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
 
@@ -195,6 +214,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 bank, offset = marineHumanScriptAddr.__str__().split(":")
                 asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
             set_room_flags(0x40, rooms_for_applyflag40, rom_flags)
+        print(groups)
         for info in groups:
             l = parsed_sym.find("label", info[0])
             if l is not None: # Places set interactions inside a room.

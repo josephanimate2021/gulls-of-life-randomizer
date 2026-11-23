@@ -306,10 +306,10 @@ class Randomizer():
         #modify_collect_mode(parsed_sym, bank_caves, patch_data)
         apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym)
         remove_additional_fileselect_options(parsed_sym, asm_code)
+        remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy)
         if not patch_data["vanilaize_rom"]:
             make_start_quicker(parsed_sym, patch_data, asm_code)
             apply_bugfixes(rom_data, parsed_sym)
-            remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code)
             add_warp_to_start(parsed_sym, asm_code)
             if patch_data["romhack_version"] not in ["0.2", "0.1"]:
                 modify_dream_timer(patch_data, parsed_sym, asm_code)
