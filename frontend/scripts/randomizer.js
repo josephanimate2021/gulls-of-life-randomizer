@@ -415,7 +415,7 @@ class Randomizer {
                     }
                 }
                 if (!ver_compatiable && !elem.hasAttribute("disabled")) elem.setAttribute("disabled", "");
-                else if (elem.hasAttribute("disabled")) elem.removeAttribute("disabled")
+                else if (ver_compatiable && elem.hasAttribute("disabled")) elem.removeAttribute("disabled")
             }
             switch (elem.getAttribute("type")) {
                 case "checkbox": {

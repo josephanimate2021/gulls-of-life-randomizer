@@ -107,7 +107,7 @@ SETTINGS = {
         "open_all_islands": {
             "default": False,
             "fr": "Ouvrir toutes les îles",
-            "compatiable_romhack_builds": ["1.0.2", "dev"],
+            "compatiable_romhack_builds": ["1.0_2", "dev"],
             "description": ["Lorsque cette option est activée, toutes les îles s'ouvrent dès le lancement du jeu, ce qui permet d'accéder librement au monde ouvert sans avoir à terminer les donjons dans l'ordre.", "When enabled, all islands will open up the second the game is started, allowing for open world access and not completing dungeons in order."]
         }
     },
