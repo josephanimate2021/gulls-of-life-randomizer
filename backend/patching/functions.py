@@ -120,16 +120,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
         asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db jumpifglobalflagset,$58"
         if patch_data["romhack_version"] not in ["0.1", "0.2"]:
             if not using_onedungeon_version(patch_data):
-                # D1
-                if not settings_copy["open_all_islands"]:
-                    groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
-                else:
-                    groups.pop()
-
-                    # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
-                    marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
-                    bank, offset = marineBeachScriptAddr.__str__().split(":")
-                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
+                # D1         
 
                 # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
@@ -154,6 +145,8 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 31, 4)}/"] = f"db $81" # (wWarpDestGroup) And here.
 
                 if not settings_copy["open_all_islands"]:
+                    groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
+
                     # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
                     marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
                     bank, offset = marinEndingBeachAddr.__str__().split(":")
@@ -168,6 +161,13 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                         "db enableinput\n"
                         "db scriptend"
                     )
+                else:
+                    groups.pop() # Prevent the interaction in room 1aa from getting removed.
+
+                    # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
+                    marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
+                    bank, offset = marineBeachScriptAddr.__str__().split(":")
+                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
