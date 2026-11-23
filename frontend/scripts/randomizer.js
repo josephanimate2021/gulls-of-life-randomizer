@@ -7,6 +7,7 @@ class Randomizer {
         this.rando_settings = {
             locations: {}
         }
+        this.always_disabled_settings = []
         this.initPresets()
         for (const SCRIPT_PATH of [
             'modules/BinFile.js',
@@ -53,7 +54,7 @@ class Randomizer {
                     this.rom_stats_elem.textContent = SBT("Échec du chargement de la ROM. Pyodide n'a pas pu être chargé pour une raison inconnue. Veuillez vérifier votre code.", "Loading ROM failed. Pyodide could not be loaded for some reason. please check your code.");
                 });
                 if (!this.loadingROM) return;
-                const imported_files = []
+                let imported_files = []
                 async function mount_import_files(code, og_file_location = "") {
                     const lines = code.split("\n")
                     for (let i = 0; i < lines.length; i++) {
@@ -125,7 +126,8 @@ class Randomizer {
                 this.pyodide.runPythonAsync(this.pyCode + "\nrando.validate_rom()").then(async (isValid) => {
                     if (isValid) {
                         this.rom_stats_elem.textContent = SBT("Chargement des paramètres du générateur aléatoire...", "Loading randomizer settings...");
-                        const code = await (await fetch("backend/rando_settings.py")).text()
+                        imported_files = []
+                        const code = await mount_import_files(await (await fetch("backend/rando_settings.py")).text())
                         this.lang_index = document.getElementById('lang').textContent.endsWith("FR") ? 1 : 0;
                         const settings = JSON.parse(await this.pyodide.runPythonAsync(code + `\nstringify_settings(${this.lang_index})`))
                         const settings_elem = document.getElementById("rando_settings");
@@ -175,10 +177,16 @@ class Randomizer {
                                         break;
                                     }
                                 }
+                                if (
+                                    settings[c][o].compatiable_romhack_builds
+                                ) input_elem.setAttribute("data-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].compatiable_romhack_builds)))
+                                if (
+                                    settings[c][o].not_compatiable_romhack_builds
+                                ) input_elem.setAttribute("data-not-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].not_compatiable_romhack_builds)))
                                 input_elem.setAttribute("onchange", "rando.changeSettingsSeed()")
                                 input_elem.id = o
                                 input_elem.title = SBT(settings[c][o].description[0], settings[c][o].description[1])
-                                if (settings[c][o].disabled) input_elem.disabled = true
+                                if (settings[c][o].disabled) input_elem.disabled = true, this.always_disabled_settings.push(o)
                                 label_elem.setAttribute("for", o)
                                 label_elem.title = input_elem.title
                                 const en_label = o.split("_").map(a => {
@@ -388,7 +396,26 @@ class Randomizer {
             if (!elem.id) continue
             if (elem.id == "romhack_version") {
                 if (this.rando_settings[elem.id] != elem.value) this.rando_settings.locations = {}
-                this.actionOnRomhackVersionChange(elem.value)
+            } else if (
+                (elem.hasAttribute("data-not-compatiable-romhack-builds") || elem.hasAttribute("data-compatiable-romhack-builds")) 
+                && !this.always_disabled_settings.includes(elem.id)
+            ) {
+                let ver_compatiable = false
+                if (elem.hasAttribute("data-not-compatiable-romhack-builds")) for (const v of JSON.parse(atob(elem.getAttribute("data-not-compatiable-romhack-builds")))) {
+                    if (v == this.rando_settings.romhack_version) {
+                        ver_compatiable = false
+                        break
+                    }
+                    ver_compatiable = true
+                }
+                if (elem.hasAttribute("data-compatiable-romhack-builds")) for (const v of JSON.parse(atob(elem.getAttribute("data-compatiable-romhack-builds")))) {
+                    if (v == this.rando_settings.romhack_version) {
+                        ver_compatiable = true
+                        break;
+                    }
+                }
+                if (!ver_compatiable && !elem.hasAttribute("disabled")) elem.setAttribute("disabled", "");
+                else if (elem.hasAttribute("disabled")) elem.removeAttribute("disabled")
             }
             switch (elem.getAttribute("type")) {
                 case "checkbox": {
@@ -402,21 +429,11 @@ class Randomizer {
         document.getElementById("rando_seed").value = btoa(JSON.stringify(this.rando_settings))
         if (!firstTime) this.checkShowSavePresetBtn();
     }
-    actionOnRomhackVersionChange(v) {
-        for (
-            const e of ["disable_dream_timer", "max_out_dream_timer", "dream_timer"]
-        ) {
-            const elem = document.getElementById(e)
-            if (v == "0.2" || v == "0.1") elem.setAttribute("disabled", "");
-            else if (elem.hasAttribute("disabled")) elem.removeAttribute("disabled");
-        }
-    }
     changeSettingsFromSeed() {
         try {
             this.rando_settings = JSON.parse(atob(document.getElementById("rando_seed").value))
             for (const i in this.rando_settings) {
                 if (i == "locations") continue;
-                if (i == "romhack_version") this.actionOnRomhackVersionChange(this.rando_settings[i])
                 const elem = document.getElementById(i)
                 switch (elem.getAttribute("type")) {
                     case "checkbox": {

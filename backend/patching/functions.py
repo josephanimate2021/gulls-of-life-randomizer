@@ -56,6 +56,35 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             else:
                 pass # TODO: collect mode on nonchest items.
 
+def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
+    if patch_data["remove_cinematic_intro_sequence"]:
+        runStageAddr = parsed_sym.find("label", "intro_runStage")[0]
+        bank, offset = runStageAddr.__str__().split(":")
+        offsetAsInt = int(offset, 16) + 4
+        titleScreenAddr = parsed_sym.find("label", "intro_titlescreen")[0]
+        offset2 = titleScreenAddr.__str__().split(":")[1]
+        offset2AsInt = int(offset2, 16)
+        restartAddr = parsed_sym.find("label", "intro_restart")[0]
+        offset3 = restartAddr.__str__().split(":")[1]
+        offset3AsInt = int(offset3, 16)
+        asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"db ${simple_hex(offset2AsInt & 0xff)},${simple_hex(offset2AsInt >> 8)},${simple_hex(offset3AsInt & 0xff)},${simple_hex(offset3AsInt >> 8)}"
+        mainLoopaddr = parsed_sym.find("label", "_mainLoop")[0]
+        bank, offset = mainLoopaddr.__str__().split(":")
+        offsetAsInt = int(offset, 16) + 6
+        asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "nop\nnop"
+    capcomScreenState1Addr = parsed_sym.find("label", "intro_capcomScreen@state1")[0]
+    bank, offset = capcomScreenState1Addr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = "call checkSkipCapcom"
+    enableIntroInputsAddr = parsed_sym.find("label", "enableIntroInputs")[0]
+    offset = simple_hex(int(enableIntroInputsAddr.__str__().split(":")[1], 16) + 5, 4)
+    asm_code[f"{bank}//checkSkipCapcom"] = (
+        "ld hl,wTmpcbb3\n"
+        "ld a,$94\n"
+        "cp (hl)\n"
+        'ret c\n'
+        f"jp ${offset}"
+    )
+
 def get_item_id_and_subid(item_name: str) -> list[int]:
     """
     Returns the item ID and sub-ID for the given item name.
@@ -68,6 +97,12 @@ def get_item_id_and_subid(item_name: str) -> list[int]:
 def using_onedungeon_version(patch_data: dict) -> bool:
     return patch_data["romhack_version"] in ["1.0_1.1", "1.0_1", "0.3.1", "0.3", "0.2", "0.1"]
 
+def remove_additional_fileselect_options(parsed_sym: sym, asm_code: dict):
+    fileSelectMode1state2Addr = parsed_sym.find("label", "fileSelectMode1@state2")[0]
+    bank, offset = fileSelectMode1state2Addr.__str__().split(":")
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) - 10, 4)}/"] = "db $02"
+
+
 def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data: dict, rom_flags: RomGlobalFlags | None, asm_code: dict) -> None:
     """
     Removes unnecessary cutscenes and interactions from the ROM data.
@@ -75,7 +110,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
     groups: list[list[str | int | list[int]]] = [["group1MapaaObjectData", 0]] if not patch_data["show_ballade_cutscenes"] else []
     if not patch_data["show_ballade_cutscenes"]:
         rooms_for_applyflag40 = [] # for cutscenes with INTERAC_MARINE (and a few others)
-        if using_onedungeon_version(patch_data):
+        if patch_data["romhack_version"] in ["0.1", "0.2"]:
             groups.append(["group1Map7bObjectData", 0])
         # Change the condition to check for an always set global flag instead of a room flag for the first time marin interaction in a dream.
         marineHumanScriptAddr = parsed_sym.find("label", "marineHumanScript")[0]

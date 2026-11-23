@@ -184,10 +184,12 @@ class Randomizer():
                                             if type == "any" or i == len(arr) - 1:
                                                 return append_loc()
                                             continue
+                                        if loic in locations_in_logic and locations_in_logic[loic] == item: # Ensure that there are no self locking items during the post check.
+                                            locations_in_logic[loic] = self.get_filler_item(data["dungeon"] if in_dungeon else None)
                                         item_count = 0
                                         item_cLocs = []
                                         for h in locations_in_logic.keys():
-                                            if locations_in_logic[h] == item:
+                                            if locations_in_logic[h] == item and h != loic:
                                                 item_count += 1
                                                 item_cLocs.append(h)
 
@@ -198,7 +200,9 @@ class Randomizer():
                                             # Attempt to find locations with junk items to replace with logical items relative to them.
                                             junk_locs = []
                                             for l in locations_in_logic.keys():
-                                                if ITEMS_DATA[locations_in_logic[l]]['classification'] == ItemClassification.filler:
+                                                if ( # Ensure that the generated item is classified as a filler.
+                                                    ITEMS_DATA[locations_in_logic[l]]['classification'] == ItemClassification.filler
+                                                ) and l != loic: # and then ensure that there are no self locking items.
                                                     junk_locs.append(l)
                                             if len(junk_locs) > 0 and (
                                                 item.startswith("Small Key")
@@ -212,6 +216,7 @@ class Randomizer():
                                                     ):
                                                         arr2.append(loc)
                                                 junk_locs = arr2
+                                            print(junk_locs)
                                             if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
                                                 junk_locs = list(self.temp_locations.keys())
                                             if len(junk_locs) == 0: # Use outside locations if any.
@@ -297,22 +302,25 @@ class Randomizer():
         for p, v in parsed_sym.get_labels(as_defines=True).items():
             DEFINES[p] = v
 
-        assembler = Z80Assembler(bank_caves, DEFINES, rom)
-
         # Call all functions for rom patching.
+        #modify_collect_mode(parsed_sym, bank_caves, patch_data)
         apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym)
+        remove_additional_fileselect_options(parsed_sym, asm_code)
         if not patch_data["vanilaize_rom"]:
+            make_start_quicker(parsed_sym, patch_data, asm_code)
             apply_bugfixes(rom_data, parsed_sym)
             remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code)
             add_warp_to_start(parsed_sym, asm_code)
             if patch_data["romhack_version"] not in ["0.2", "0.1"]:
                 modify_dream_timer(patch_data, parsed_sym, asm_code)
-        if patch_data["apply_fr_lang"] and patch_data["romhack_version"] not in ["0.1", "0.2"]:
-            init_flags.insert_code("ld a,$01\nld (wActiveLanguage),a")
-        # Sets an initial flag that allows the player to use their bombs with marin the seagull early (Will not do anything on versions below 1.0/2).
-        init_flags.insert_code("ld a,$58\ncall setGlobalFlag") # GLOBALFLAG_BALLADE_MARINE_BOMB
+        if patch_data["romhack_version"] not in ["0.1", "0.2"]:
+            if patch_data["apply_fr_lang"]:
+                init_flags.insert_code("ld a,$01\nld (wActiveLanguage),a")
+            # Sets an initial flag that allows the player to use their bombs with marin the seagull early (Will not do anything on versions below 1.0/2).
+            init_flags.insert_code("ld a,$58\ncall setGlobalFlag") # GLOBALFLAG_BALLADE_MARINE_BOMB
 
         # Compile ASM code.
+        assembler = Z80Assembler(bank_caves, DEFINES, rom)
         print(f"Compiling ASM files...")
         print(asm_code)
         for metalabel, contents in asm_code.items():

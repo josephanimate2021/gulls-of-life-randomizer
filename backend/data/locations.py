@@ -208,8 +208,8 @@ locations_data = {
         "vanila_item": "Boss Key (Toy Chest)",
         "requirements": {
             "all": [
-                require_generic_boss_and_miniboss_kill(True),
-                has_small_keys(2, 2),
+                #require_generic_boss_and_miniboss_kill(True),
+                #has_small_keys(2, 2),
                 ("Spinning Boomerang", 1)
             ]
         },
@@ -281,11 +281,11 @@ locations_data = {
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
-        "requirements": {
-            "all": [
-                has_small_keys(3, 1)
-            ]
-        },
+        "requirements": None,#{
+            #"all": [
+                #has_small_keys(3, 1)
+            #]
+        #},
         "room": 0x0537,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,

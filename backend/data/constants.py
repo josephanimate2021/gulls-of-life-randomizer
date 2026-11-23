@@ -47,3 +47,46 @@ ENDINGS_ENUM = [
     "END_SOUND",
     "END_WAIT"
 ]
+
+ISLANDS = {
+    "Mist Island": {
+        "room": 0xaa,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Jingle Hamlet": {
+        "room": 0x11,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Lagoon of Vows": {
+        "room": 0x07,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Ember Peak": {
+        "room": 0x28,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Isle of Echoes": {
+        "room": 0x52,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Nest of Winds": {
+        "room": 0x67,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Isle of Deep Sleep": {
+        "room": 0xb1,
+        "group": 1,
+        "link_starting_position": 0x42,
+    },
+    "Insomnis's Eye": {
+        "room": 0xd9,
+        "group": 1,
+        "link_starting_position": 0x41,
+    },
+}

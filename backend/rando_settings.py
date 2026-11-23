@@ -1,11 +1,67 @@
 import json
 import copy
 
+from .data.constants import ISLANDS
+starting_island_options = {i: i for i in ISLANDS.keys()}
+starting_island_options["random"] = ["Au hasard", "Random"]
+
 SETTINGS = {
+    1: {
+        "romhack_version": {
+            "default": "latest",
+            "description": ["Version du romhack « Gulls of Life » utilisée lors de la randomisation du jeu. Veuillez noter que les corrections de bugs seront intégrées le cas échéant ; la version du romhack n'est donc peut-être pas tout à fait originale, mais elle s'en rapproche suffisamment.", "Version of the gulls of life romhack used during game randomization. Please keep in mind that bugfixes will be included if there are any, so the romhack version may not be completely original, but close enough."],
+            "options": {
+                2: {
+                    "1.0_1.1": ["v1.0/1.1 (Dernière)", "v1.0/1.1 (Latest)"],
+                    "1.0_1": "v1.0/1",
+                },
+                3: {
+                    "1.0_2": "v1.0/2",
+                    "0.3.1": "v0.3.1",
+                    "0.3": "v0.3",
+                    "0.2": "v0.2",
+                    "0.1": "v0.1 (All text is in french)"
+                },
+                4: {
+                    "dev": ["Version de développement", "Dev Build"],
+                }
+            },
+            "fr": "Version Romhack"
+        },
+        "show_ballade_cutscenes": {
+            "default": False,
+            "description": ["Lorsque cette fonctionnalité est activée, vous découvrirez des cinématiques mettant en scène Marin la mouette et d'autres personnages au sein de l'objet d'interaction « Ballade ». Par défaut, cette fonctionnalité est désactivée, car son implémentation dans un contexte aléatoire n'a pas de sens. N'activez cette fonctionnalité que si c'est la première fois que vous jouez à « Gulls of Life ».", "When enabled, you will be greeted with cutscenes from marin the seagull and others within the ballade interaction object. By default, this feature is disabled because it dosen't make sense to have that implemented in rando context. Only enable this feature if this is your first time playing gulls of life."],
+            "fr": "Afficher les cinématiques de Ballade"
+        },
+        "vanilaize_rom": {
+            "default": False,
+            "description": ["Lorsque cette option est activée, toutes les corrections de bugs identifiées pour la version romhack seront supprimées, y compris le « warp to start » ! Assurez-vous d'être certain de votre choix avant de sélectionner cette option, car vous risquez davantage de vous retrouver bloqué définitivement dans le jeu si vous choisissez ce paramètre.", "When enabled, any bugfixes found for the romhack version will be removed, including warp to start! please be certain before selecting this option as you'll have more chance of being softlocked into the game entirely if you select this setting."],
+            "fr": "ROM Vanilaize"
+        },
+        "remove_cinematic_intro_sequence": {
+            "default": False,
+            "description": ["Lorsque cette option est activée, la séquence cinématique d'introduction sera supprimée de l'écran de titre. Une fois supprimée, seul l'écran de démarrage s'affichera.", "When enabled, the intro cinematic sequence will be removed from the titlescreen. When removed, only the start screen will be displayed."],
+            "fr": "Supprimer la séquence d'introduction cinématique"
+        },
+        "dream_timer": {
+            "default": 7,
+            "min": 3,
+            "not_compatiable_romhack_builds": ["0.2", "0.1"],
+            "max": 1092, # Crazy number for a time, but unless you really take a long time exploring a dream, don't use this.
+            "description": ["Une fois configuré, ce paramètre modifiera la durée pendant laquelle vous pourrez rêver dans le jeu. Ce compte à rebours est calculé en ajoutant 60 images un nombre défini de fois, tel que configuré ici. Par défaut, cette valeur est fixée à 7 pour une expérience normale. N'hésitez pas à la modifier à votre guise.", "When configured, this will change how long you can dream for in the game. This timer is calculated by adding 60 frames a set number of times configured here. By default, this will stay at 7 for the normal experience. Feel free to change it as long as you like."],
+        },
+        "disable_dream_timer": {
+            "default": False,
+            "not_compatiable_romhack_builds": ["0.2", "0.1"],
+            "fr": "Désactiver Dream Timer",
+            "description": ["Lorsque cette option est activée, deux octets seront mis à 0, ce qui empêchera l'affichage du chronomètre sur le HUD et rendra ainsi ce dernier totalement inactif pendant le rêve. Si vous souhaitez explorer le rêve sans que le jeu ne subisse de ralentissements, utilisez plutôt cette fonctionnalité.", "When enabled, 2 bytes will be set to 0 which will prevent the timer from being shown on the HUD, thus causing the timer to not have any effect at all during the dream. If you want to explore the dream while not lagging out the game, use this feature instead."]
+        }
+    },
     0: {
         "shuffle_dungeons": {
             "default": False,
             "disabled": True,
+            "compatiable_romhack_builds": ["1.0.2", "dev"],
             "description": ["Modifie les portails d'une entrée de donjon pour qu'ils mènent à un autre donjon. Par exemple, l'extérieur du donjon d1 peut mener à l'intérieur du donjon d2, etc.", "Changes the warps of a dungeon entrance to lead to another dungeon. For example, outside d1 can lead to inside d2, or etc."],
             "fr": "Mélanger les donjons"
         },
@@ -23,6 +79,7 @@ SETTINGS = {
         "shuffle_bosses": {
             "default": False,
             "disabled": True,
+            "compatiable_romhack_builds": ["1.0.2", "dev"],
             "description": ["Lorsque cette option est activée, tous les boss des donjons seront mélangés. Par exemple, la salle du boss d1 pourrait accueillir le boss d2, et ainsi de suite.", "When enabled, all dungeon bosses will be shuffled around. For example, the d1 boss room could have a d2 boss or etc."],
             "fr": "Mélanger les boss"
         },
@@ -47,55 +104,27 @@ SETTINGS = {
             "description": ["À utiliser lorsque vous vous déplacez d'un endroit à l'autre dans le jeu.\n\nAucune logique : aucun « softlock » n'est pris en compte lors de la génération aléatoire d'une partie.\n\nLogique de base : vous êtes censé connaître l'itinéraire que vous avez emprunté spontanément lors de votre précédente partie du romhack. Aucune astuce n'est requise.\n\nLogique moyenne : vous êtes censé connaître le fonctionnement du moteur Oracle, ce qui implique de connaître les astuces du jeu. Aucun bug n'est requis.", "Used when shuffling around locations in the game.\n\nNo Logic: no softlocks are put into mind when randomizing a game.\n\nBasic Logic: You are expected to know the route you took casually in the romhack before. No tricks will be required.\n\nMedium Logic: You are expected to know how the oracles engine works, that means knowing tricks ingame. No glitches are required."],
             "fr": "Logique"
         },
-        "dream_timer": {
-            "default": 7,
-            "min": 3,
-            "max": 1092, # Crazy number for a time, but unless you really take a long time exploring a dream, don't use this.
-            "description": ["Une fois configuré, ce paramètre modifiera la durée pendant laquelle vous pourrez rêver dans le jeu. Ce compte à rebours est calculé en ajoutant 60 images un nombre défini de fois, tel que configuré ici. Par défaut, cette valeur est fixée à 7 pour une expérience normale. N'hésitez pas à la modifier à votre guise.", "When configured, this will change how long you can dream for in the game. This timer is calculated by adding 60 frames a set number of times configured here. By default, this will stay at 7 for the normal experience. Feel free to change it as long as you like."],
-        },
-        "disable_dream_timer": {
+        "open_all_islands": {
             "default": False,
-            "fr": "Désactiver Dream Timer",
-            "description": ["Lorsque cette option est activée, deux octets seront mis à 0, ce qui empêchera l'affichage du chronomètre sur le HUD et rendra ainsi ce dernier totalement inactif pendant le rêve. Si vous souhaitez explorer le rêve sans que le jeu ne subisse de ralentissements, utilisez plutôt cette fonctionnalité.", "When enabled, 2 bytes will be set to 0 which will prevent the timer from being shown on the HUD, thus causing the timer to not have any effect at all during the dream. If you want to explore the dream while not lagging out the game, use this feature instead."]
+            "disabled": True,
+            "fr": "Ouvrir toutes les îles",
+            "compatiable_romhack_builds": ["1.0.2", "dev"],
+            "description": ["Lorsque cette option est activée, toutes les îles s'ouvrent dès le lancement du jeu, ce qui permet d'accéder librement au monde ouvert sans avoir à terminer les donjons dans l'ordre.", "When enabled, all islands will open up the second the game is started, allowing for open world access and not completing dungeons in order."]
         }
-    },
-    1: {
-        "show_ballade_cutscenes": {
-            "default": False,
-            "description": ["Lorsque cette fonctionnalité est activée, vous découvrirez des cinématiques mettant en scène Marin la mouette et d'autres personnages au sein de l'objet d'interaction « Ballade ». Par défaut, cette fonctionnalité est désactivée, car son implémentation dans un contexte aléatoire n'a pas de sens. N'activez cette fonctionnalité que si c'est la première fois que vous jouez à « Gulls of Life ».", "When enabled, you will be greeted with cutscenes from marin the seagull and others within the ballade interaction object. By default, this feature is disabled because it dosen't make sense to have that implemented in rando context. Only enable this feature if this is your first time playing gulls of life."],
-            "fr": "Afficher les cinématiques de Ballade"
-        },
-        "vanilaize_rom": {
-            "default": False,
-            "description": ["Lorsque cette option est activée, toutes les corrections de bugs identifiées pour la version romhack seront supprimées, y compris le « warp to start » ! Assurez-vous d'être certain de votre choix avant de sélectionner cette option, car vous risquez davantage de vous retrouver bloqué définitivement dans le jeu si vous choisissez ce paramètre.", "When enabled, any bugfixes found for the romhack version will be removed, including warp to start! please be certain before selecting this option as you'll have more chance of being softlocked into the game entirely if you select this setting."],
-            "fr": "ROM Vanilaize"
-        },
-        "romhack_version": {
-            "default": "latest",
-            "description": ["Version du romhack « Gulls of Life » utilisée lors de la randomisation du jeu. Veuillez noter que les corrections de bugs seront intégrées le cas échéant ; la version du romhack n'est donc peut-être pas tout à fait originale, mais elle s'en rapproche suffisamment.", "Version of the gulls of life romhack used during game randomization. Please keep in mind that bugfixes will be included if there are any, so the romhack version may not be completely original, but close enough."],
-            "options": {
-                2: {
-                    "1.0_1.1": ["v1.0/1.1 (Dernière)", "v1.0/1.1 (Latest)"],
-                    "1.0_1": "v1.0/1",
-                },
-                3: {
-                    "1.0_2": "v1.0/2",
-                    "0.3.1": "v0.3.1",
-                    "0.3": "v0.3",
-                    "0.2": "v0.2",
-                    "0.1": "v0.1 (All text is in french)"
-                },
-                4: {
-                    "dev": ["Version de développement", "Dev Build"],
-                }
-            },
-            "fr": "Version Romhack"
-        },
     },
     5: {
         "max_out_dream_timer": {
             "default": False,
+            "not_compatiable_romhack_builds": ["0.2", "0.1"],
             "description": ["Permet de régler le « dream timer » au maximum en modifiant les 2 octets qui le contrôlent pour leur attribuer la valeur 0xff, au lieu de celle calculée à partir du réglage du « dream timer ». Ce réglage entraînera inévitablement des ralentissements dans votre jeu, que ce soit sur une Game Boy originale ou sur l'émulateur BGB ou tout autre émulateur similaire. Veuillez ne pas cocher cette option, sauf si vous souhaitez faire vos propres essais.", "Maxes out the dream timer by modifying 2 bytes responsible for the dream timer to be 0xff instead of what's calculated from the dream timer setting. This setting will absolutely lag your game on a real gameboy and on the bgb emulator or others similar to it. Please do not check this setting unless you want to experiment for yourself."]
+        },
+        "starting_island": {
+            "default": list(ISLANDS.keys())[0],
+            "options": starting_island_options,
+            "compatiable_romhack_builds": ["1.0.2", "dev"],
+            "fr": "Île de départ",
+            "disabled": True,
+            "description": ["Une fois configuré, le lien vous mènera vers l'île de votre choix. L'option « Aléatoire » vous enverra sur une île choisie au hasard. Si vous sélectionnez une île autre que Mist Island, toutes les îles seront accessibles, transformant ainsi le jeu en monde ouvert (pour le moment, jusqu'à ce que le générateur aléatoire d'expérience de jeu soit ajouté).", "When configured, link will end up in an island of your choosing. the Random option will put you onto a random island. If any other island outside of Mist Island is selected, all islands will open up, making the game open world (for now until the gameplay experience randomizer is added)"]
         }
     }
 }
