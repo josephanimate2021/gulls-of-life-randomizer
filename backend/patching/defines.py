@@ -30,6 +30,10 @@ DEFINES = {
     "INTERACID_TREASURE":"$60",
     "TEXT_WARP_PROTECTION_MARGIN": "$09",
 
+    # GLOBAL FLAGS
+    # ------------
+    "GLOBALFLAG_INTRO_DONE": "$0a", # This one is always enabled by default in the game, same with gifts of kinomi.
+
     # TREASURES
     # ---------
     "TREASURE_NONE":"$00",
@@ -177,6 +181,7 @@ DEFINES = {
     "giveitem": "$de",
     "jumpifitemobtained": "$df",
     "asm15": "$e0",
+    "playsound": "$e3",
     "initcollisions": "$eb",
     "movedown": "$ee",
     "delay1frame": "$f0",

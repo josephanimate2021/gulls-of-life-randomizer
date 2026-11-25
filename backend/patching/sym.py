@@ -28,7 +28,7 @@ class sym():
                 info.append(stuff)
         return info
     
-    def get_labels(self, change_gbAddress_offset = True, as_gbAddress = True, as_defines = False) -> Dict[str, List[GameboyAddress]]:
+    def get_labels(self, change_gbAddress_offset = True, as_gbAddress = True, as_defines = False) -> Dict[str, List[GameboyAddress] | str]:
         info = {}
         for stuff in self.browse_sym("labels"):
             address, label = stuff.split(" ")
@@ -110,18 +110,32 @@ class sym():
                             arr.append(labels[l])
         return arr
 
-    def find_addr_end(self, bank, offset) -> GameboyAddress | None:
+    def find_addr_end(self, bank, offset, index: int) -> GameboyAddress | None:
         beginFindAddrEnd = False
         label = ""
         offsete = 0x00
         banke = 0x00
         for l, addr in self.get_labels().items():
-            b, a = addr.__str__().split(":")
+            b, a = addr[index].__str__().split(":")
             if beginFindAddrEnd:
-                return GameboyAddress(addr.bank, addr.offset)
+                return GameboyAddress(addr[index].bank, addr[index].offset)
             if a == offset and b == bank:
                 label = l
-                banke = addr.bank
-                offsete = addr.offset
+                banke = addr[index].bank
+                offsete = addr[index].offset
                 beginFindAddrEnd = True
         return GameboyAddress(banke, offsete + self.find("label", f"_sizeof_{label}")) if beginFindAddrEnd else None
+
+    def find_addr_before(self, bank, offset, index: int) -> GameboyAddress | None:
+        label = ""
+        offsete = 0x00
+        banke = 0x00
+        for l, addr in self.get_labels().items():
+            b, a = addr[index].__str__().split(":")
+            if a == offset and b == bank:
+                return GameboyAddress(banke, offsete)
+            else:
+                label = l
+                banke = addr[index].bank
+                offsete = addr[index].offset
+        return GameboyAddress(banke, offsete + self.find("label", f"_sizeof_{label}"))

@@ -269,19 +269,37 @@ class Randomizer():
         settings_copy = json.loads(open("settings_copy.json", "r").read())
         parsed_sym = sym("romhack.sym")
         asm_code = {}
+        init_flags = None
         if patch_data["romhack_version"] not in ["0.1", "0.2"]:
             init_flags = RomGlobalFlags(parsed_sym, asm_code)
 
         # define assembler things inside the Randomizer class.
-        bank_caves = [int(i, 0) for i in json.loads(open("romhack.json").read())]
+        bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
+
+        # Remove unneeded stuff.
+        tokayArr: list[str | list[str]] = ["getWildTokayObjectDataIndex", "tokayIslandStolenItems", "panic", "loadTileset", "loadUniqueGfxHeader", "updateTilesetUniqueGfx",
+                    "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
+                    ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
+                    ["runRingMenu", "saveQuitMenu_checkIsGameOver"]]
+        endbanks2append = {}
+        for a in range(len(tokayArr)):
+            label = tokayArr[a]
+            if isinstance(tokayArr[a], list):
+                label = tokayArr[a][0]
+            print(label)
+            getWildTokayObjectDataIndexAddr = parsed_sym.find("label", label)[0]
+            if not isinstance(bank_caves[getWildTokayObjectDataIndexAddr.bank], list):
+                endbanks2append[getWildTokayObjectDataIndexAddr.bank] = bank_caves[getWildTokayObjectDataIndexAddr.bank]
+                bank_caves[getWildTokayObjectDataIndexAddr.bank] = []
+            if not isinstance(tokayArr[a], list):
+                bank, offset = getWildTokayObjectDataIndexAddr.__str__().split(":")
+                bank_caves[getWildTokayObjectDataIndexAddr.bank].append([getWildTokayObjectDataIndexAddr.offset, parsed_sym.find_addr_end(bank, offset, 0).offset])
+            else:
+                addrEnd = parsed_sym.find("label", tokayArr[a][1])[0]
+                bank_caves[getWildTokayObjectDataIndexAddr.bank].append([getWildTokayObjectDataIndexAddr.offset, addrEnd.offset])
+        for i, b in endbanks2append.items():
+            bank_caves[i].append(b)
         bank_caves[0x14] = 0x3c99 # Manually modifying bank 14 because the size of a function in there is oversized.
-        
-        ringMenuBeg = parsed_sym.find("label", "runRingMenu")[0]
-        ringMenuEnd = parsed_sym.find("label", "saveQuitMenu_checkIsGameOver")[0]
-        bank_caves[ringMenuBeg.bank] = [
-            [ringMenuBeg.offset, ringMenuEnd.offset], # Using the ring menu since this hack dosen't use rings. (Gives us lots of space here)
-            bank_caves[ringMenuBeg.bank] # end of bank
-        ]
 
         if patch_data["romhack_version"] in ["dev"] and not (
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
@@ -303,8 +321,8 @@ class Randomizer():
             DEFINES[p] = v
 
         # Call all functions for rom patching.
-        #modify_collect_mode(parsed_sym, bank_caves, patch_data)
-        apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym)
+        #modify_collect_mode(patch_data, parsed_sym, asm_code, bank_caves)
+        apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym, bank_caves, asm_code)
         remove_additional_fileselect_options(parsed_sym, asm_code)
         remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy)
         if not patch_data["vanilaize_rom"]:

@@ -6,6 +6,13 @@ TREASURE_SPAWN_DIVE = 0x40
 TREASURE_SPAWN_DIG = 0x50
 TREASURE_SPAWN_DELAYED_CHEST = 0x60
 
+TREASURE_GRAB_INSTANT = 0x00
+TREASURE_GRAB_ONE_HAND = 0x01
+TREASURE_GRAB_TWO_HANDS = 0x02
+TREASURE_GRAB_SPIN_SLASH = 0x03
+
+TREASURE_SET_ITEM_ROOM_FLAG = 0x08
+
 ROM_HASH = "c4639cc61c049e5a085526bb6cac03bb"
 
 DUNGEON_NAMES = [
@@ -79,12 +86,12 @@ ISLANDS = {
         "group": 1,
         "link_starting_position": 0x42,
     },
-    "Isle of Deep Sleep": {
+    "Isle of the Great Sleep": {
         "room": 0xb1,
         "group": 1,
         "link_starting_position": 0x42,
     },
-    "Insomnis's Eye": {
+    "Eye of Insomnis": {
         "room": 0xd9,
         "group": 1,
         "link_starting_position": 0x41,
