@@ -9,7 +9,7 @@ from ..ap.patching.Util import simple_hex
 from ..ap.patching.z80asm.Assembler import Z80Assembler, Z80Block, GameboyAddress
 from ..ap.patching.z80asm.Util import value_to_byte_array
 from .set_rom_flags import RomGlobalFlags
-from ..data.locations import locations_data
+from .defines import DEFINES
 
 def modify_collect_mode(patch_data: dict, parsed_sym: sym, asm_code: dict, bank_caves: list[int | list[int | list[int]]]):
     asm_code[f"00//lookupCollectMode"] = (
@@ -80,11 +80,17 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 or location_name not in patch_data["locations"]
             ):
                 continue
+            item_name = patch_data["locations"][location_name]
+            item_ids = get_item_id_and_subid(item_name)
+            if "shortName" in location_data:
+                wholeid = (item_ids[0] << 8) + item_ids[1]
+                sname = location_data["shortName"]
+                DEFINES[f"locations.{sname}"] = simple_hex(wholeid, 4)
+                DEFINES[f"locations.{sname}.id"] = simple_hex(item_ids[0])
+                DEFINES[f"locations.{sname}.subid"] = simple_hex(item_ids[1])
             if location_data['treasure_spawn_mode'] == TREASURE_SPAWN_CHEST and "room" in location_data:
                 table_addr = parsed_sym.find("label", "chestDataGroupTable")[0]
                 chest_addr = rom.get_chest_addr(location_data['room'], table_addr.bank, table_addr.offset)
-                item_name = patch_data["locations"][location_name]
-                item_ids = get_item_id_and_subid(item_name)
                 if (
                     item_name.startswith("Small Key")
                     or item_name.startswith("Boss Key")
@@ -99,6 +105,41 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 rom.write_bytes(chest_addr, item_ids)
             else:
                 pass # TODO: collect mode on nonchest items.
+        shuffle_boss_items(patch_data, parsed_sym, asm_code)
+
+def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
+    bossItemTable = []
+    maxDungeons = 0
+    for i in patch_data["locations"].keys():
+        d = locations_data[i]
+        if "dungeon" in d and maxDungeons < d["dungeon"]:
+            maxDungeons = d["dungeon"]
+    for i in range(maxDungeons + 1):
+        if not value_in_index(bossItemTable, i):
+            bossItemTable.append(67)
+        bossItemTable[i] = "db $00,$00"
+        for g in patch_data["locations"].keys():
+            d = locations_data[g]
+            if "shortName" in d and d["shortName"] == f"d{i}Boss":
+                bossItemTable[i] = f"dwbe locations.d{i}Boss"
+                break
+    asm_code["15//bossItemTable"] = '\n'.join(bossItemTable)
+    asm_code["15//spawnBossItem"] = (
+        "push hl\n"
+        "ld hl,bossItemTable\n"
+        "ld a,(wDungeonIndex)\n"
+        "rst 18\n"
+        "ld b,(hl)\n"
+        "inc hl\n"
+        "ld c,(hl)\n"
+        "call createTreasure\n"
+        "call objectCopyPosition\n"
+        "pop hl\n"
+        "ret"
+    )
+    spawnHeartContainerAddr = parsed_sym.find("label", "spawnHeartContainer")[0]
+    bank, offset = spawnHeartContainerAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = "db asm15\ndw spawnBossItem"
 
 def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
     if patch_data["remove_cinematic_intro_sequence"]:

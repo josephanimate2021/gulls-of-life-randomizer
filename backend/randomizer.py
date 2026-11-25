@@ -316,9 +316,6 @@ class Randomizer():
                 [praiseAddr.offset + 3, praiseAddrEnd.offset],
                 bank_caves[praiseAddr.bank] # end of bank
             ]
-        
-        for p, v in parsed_sym.get_labels(as_defines=True).items():
-            DEFINES[p] = v
 
         # Call all functions for rom patching.
         #modify_collect_mode(patch_data, parsed_sym, asm_code, bank_caves)
@@ -338,6 +335,8 @@ class Randomizer():
             init_flags.insert_code("ld a,$58\ncall setGlobalFlag") # GLOBALFLAG_BALLADE_MARINE_BOMB
 
         # Compile ASM code.
+        for p, v in parsed_sym.get_labels(as_defines=True).items():
+            DEFINES[p] = v
         assembler = Z80Assembler(bank_caves, DEFINES, rom)
         print(f"Compiling ASM files...")
         print(asm_code)
