@@ -9,6 +9,7 @@ class Randomizer {
         }
         this.always_disabled_settings = []
         this.initPresets()
+        this.parseQuery()
         for (const SCRIPT_PATH of [
             'modules/BinFile.js',
             'modules/HashCalculator.js',
@@ -31,13 +32,20 @@ class Randomizer {
             document.head.appendChild(script);
         }
     }
+    parseQuery() {
+        this.query = {}
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+            this.query[key] = value
+        }
+        console.log(this.query)
+    }
     async initPresets() {
         if (!localStorage.rando_presets) localStorage.setItem("rando_presets", JSON.stringify({}));
         this.local_randoPresets = JSON.parse(localStorage.rando_presets)
         this.rando_presets = Object.assign(JSON.parse(await (await fetch("rando_presets.json")).text()), this.local_randoPresets)
         return 67
     }
-    async romFileSelect(btn) {
+    async romFileSelect() {
         if (this.loadingROM) return;
         const input = document.createElement('input');
         input.type = 'file';
@@ -54,8 +62,7 @@ class Randomizer {
                     this.rom_stats_elem.textContent = SBT("Échec du chargement de la ROM. Pyodide n'a pas pu être chargé pour une raison inconnue. Veuillez vérifier votre code.", "Loading ROM failed. Pyodide could not be loaded for some reason. please check your code.");
                 });
                 if (!this.loadingROM) return;
-                let imported_files = []
-                async function mount_import_files(code, og_file_location = "") {
+                async function mount_import_files(code, og_file_location = "", imported_files = []) {
                     const lines = code.split("\n")
                     for (let i = 0; i < lines.length; i++) {
                         const line = lines[i];
@@ -98,7 +105,7 @@ class Randomizer {
                                 const file_path = file_location.split("/")
                                 file_path.splice(0, 1)
                                 file_path.pop()
-                                lines[i] = `\n${await mount_import_files(await fetchStats.text(), file_path.join("/"))}`
+                                lines[i] = `\n${await mount_import_files(await fetchStats.text(), file_path.join("/"), imported_files)}\n`
                             }
                         } else if (line.startsWith("import ")) {
                             if (imported_files.includes(line.trim())) {
@@ -126,7 +133,6 @@ class Randomizer {
                 this.pyodide.runPythonAsync(this.pyCode + "\nrando.validate_rom()").then(async (isValid) => {
                     if (isValid) {
                         this.rom_stats_elem.textContent = SBT("Chargement des paramètres du générateur aléatoire...", "Loading randomizer settings...");
-                        imported_files = []
                         const code = await mount_import_files(await (await fetch("backend/rando_settings.py")).text())
                         this.lang_index = document.getElementById('lang').textContent.endsWith("FR") ? 1 : 0;
                         const settings = JSON.parse(await this.pyodide.runPythonAsync(code + `\nstringify_settings(${this.lang_index})`))
@@ -480,15 +486,13 @@ class Randomizer {
                         document.getElementById('rando_options').style.display = 'block'
                         break;
                     }
-                    if (this.fileExists(`/home/pyodide/romhack.${ext}`)) continue
                     const romhack_builds_base = `romhack_builds/${this.rando_settings.romhack_version}`
                     const fetchStats = await fetch(romhack_builds_base + `/ages.${ext}`)
                     if (fetchStats.status == 200 || fetchStats.status == 304) {
                         if (ext == "bps") {
-                            if (this.fileExists("/home/pyodide/romhack.gbc")) continue
-                            const patchFile=new BinFile(await fetchStats.bytes());
-                            patchFile.fileName="ages.bps";
-                            const patch=RomPatcher.parsePatchFile(patchFile);
+                            const patchFile = new BinFile(await fetchStats.bytes());
+                            patchFile.fileName = "ages.bps";
+                            const patch = RomPatcher.parsePatchFile(patchFile);
                             if (patch) try {
                                 this.pyodide.FS.writeFile("/home/pyodide/romhack.gbc", RomPatcher.applyPatch(this.romFile, patch, {})._u8array);
                             } catch (e) {
@@ -503,7 +507,7 @@ class Randomizer {
                             }
                         }
                         else if (ext == "txt") {
-                            if (this.rando_settings.vanilaize_rom || this.fileExists("/home/pyodide/romhack_bugfixes.txt")) continue
+                            if (this.rando_settings.vanilaize_rom) continue
                             const bgp = "/home/pyodide/bugfixes";
                             const fixes = await fetchStats.text()
                             this.pyodide.FS.writeFile("/home/pyodide/romhack_bugfixes.txt", fixes);
@@ -544,14 +548,6 @@ class Randomizer {
                 console.error("Error running the randomizer:", error);
                 this.rando_status_elem.textContent = (SBT("Erreur lors de l'exécution du générateur aléatoire. Veuillez vérifier la console pour plus de détails.", "Error running the randomizer. Please check the console for more details."));
             })
-        }
-    }
-    fileExists(path) {
-        try {
-            this.pyodide.FS.stat(path)
-            return true
-        } catch {
-            return false
         }
     }
     showRandoScreen(preOrPost = false) {

@@ -38,7 +38,8 @@ class Randomizer():
         # Check to see if the shuffle_all setting is checked. If so, check all other items assosiated with it.
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
-        excempt_settings = ["guarentee_sword", "show_ballade_cutscenes", "disable_dream_timer", "vanilaize_rom", "max_out_dream_timer"]
+        excempt_settings = ["guarentee_sword", "show_ballade_cutscenes", "disable_dream_timer", "vanilaize_rom", "max_out_dream_timer",
+                            "remove_cinematic_intro_sequence", "open_all_islands"]
         if settings["shuffle_all"]:
             for p, v in settings.items():
                 if p == "shuffle_all":
@@ -67,6 +68,8 @@ class Randomizer():
                         settings["locations"][location] = van_items[i]
                 print(settings["locations"])
             shuffle_locations(True)
+            if len(self.location_data) == 0 and self.settings_copy["shuffle_items"]:
+                raise Exception("No locations were found to randomize. Please check the locations.py file to ensure everything lines up with user settings.")
             if not self.settings_copy["shuffle_items"]:
                 print("Using Vanila Locations because item shuffling was not selected.")
             else: # Run the randomizer if shuffle items or shuffle_all is enabled.
@@ -269,9 +272,7 @@ class Randomizer():
         settings_copy = json.loads(open("settings_copy.json", "r").read())
         parsed_sym = sym("romhack.sym")
         asm_code = {}
-        init_flags = None
-        if patch_data["romhack_version"] not in ["0.1", "0.2"]:
-            init_flags = RomGlobalFlags(parsed_sym, asm_code)
+        init_flags = RomGlobalFlags(parsed_sym, asm_code) if patch_data["romhack_version"] not in ["0.1", "0.2"] else None
 
         # define assembler things inside the Randomizer class.
         bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
@@ -286,7 +287,6 @@ class Randomizer():
             label = tokayArr[a]
             if isinstance(tokayArr[a], list):
                 label = tokayArr[a][0]
-            print(label)
             getWildTokayObjectDataIndexAddr = parsed_sym.find("label", label)[0]
             if not isinstance(bank_caves[getWildTokayObjectDataIndexAddr.bank], list):
                 endbanks2append[getWildTokayObjectDataIndexAddr.bank] = bank_caves[getWildTokayObjectDataIndexAddr.bank]
@@ -304,18 +304,13 @@ class Randomizer():
         if patch_data["romhack_version"] in ["dev"] and not (
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
         ):
-            arrivalTalkAddr = parsed_sym.find("label", "arrivalTalk")[0]
-            arrivalTalkAddrEnd = parsed_sym.find("label", "raft")[0]
-            bank_caves[arrivalTalkAddr.bank] = [
-                [arrivalTalkAddr.offset + 3, arrivalTalkAddrEnd.offset],
-                bank_caves[arrivalTalkAddr.bank] # end of bank
-            ]
-            praiseAddr = parsed_sym.find("label", "praise")[0]
-            praiseAddrEnd = parsed_sym.find("label", "kissCheck")[0]
-            bank_caves[praiseAddr.bank] = [
-                [praiseAddr.offset + 3, praiseAddrEnd.offset],
-                bank_caves[praiseAddr.bank] # end of bank
-            ]
+            for a in [["arrivalTalk", "raft"], ["praise", "kissCheck"]]:
+                arrivalTalkAddr = parsed_sym.find("label", a[0])[0]
+                arrivalTalkAddrEnd = parsed_sym.find("label", a[1])[0]
+                bank_caves[arrivalTalkAddr.bank] = [
+                    [arrivalTalkAddr.offset + 3, arrivalTalkAddrEnd.offset],
+                    bank_caves[arrivalTalkAddr.bank] # end of bank
+                ]
 
         # Call all functions for rom patching.
         #modify_collect_mode(patch_data, parsed_sym, asm_code, bank_caves)
@@ -326,13 +321,12 @@ class Randomizer():
             make_start_quicker(parsed_sym, patch_data, asm_code)
             apply_bugfixes(rom_data, parsed_sym)
             add_warp_to_start(parsed_sym, asm_code)
-            if patch_data["romhack_version"] not in ["0.2", "0.1"]:
+            if patch_data["romhack_version"] not in ["0.2", "0.1", "prototype"]:
                 modify_dream_timer(patch_data, parsed_sym, asm_code)
-        if patch_data["romhack_version"] not in ["0.1", "0.2"]:
-            if patch_data["apply_fr_lang"]:
-                init_flags.insert_code("ld a,$01\nld (wActiveLanguage),a")
-            # Sets an initial flag that allows the player to use their bombs with marin the seagull early (Will not do anything on versions below 1.0/2).
-            init_flags.insert_code("ld a,$58\ncall setGlobalFlag") # GLOBALFLAG_BALLADE_MARINE_BOMB
+        if patch_data["romhack_version"] not in ["0.1", "0.2"] and patch_data["apply_fr_lang"]:
+            init_flags.insert_code("ld a,$01\nld (wActiveLanguage),a")
+        # Sets an initial flag that allows the player to use their bombs with marin the seagull early (Will not do anything on versions below 1.0/2).
+        init_flags.insert_code("ld a,$58\ncall setGlobalFlag") # GLOBALFLAG_BALLADE_MARINE_BOMB
 
         # Compile ASM code.
         for p, v in parsed_sym.get_labels(as_defines=True).items():

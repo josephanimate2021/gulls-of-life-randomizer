@@ -15,26 +15,40 @@ TREASURE_SET_ITEM_ROOM_FLAG = 0x08
 
 ROM_HASH = "c4639cc61c049e5a085526bb6cac03bb"
 
-DUNGEON_NAMES = [
-    "",
-    "Dark Lighthouse",
-    "Toy Chest",
-    "Murmuring Reef",
-    "Sleeping Forge",
-    "Echo Cathedral",
-    "Sky Spiral",
-    "Frost Palace",
-    "Sleepless Tower",
-    "",
-    "",
-    "The Snakes' Burrow"
+ALL_DUNGEONS = [
+    ["", "Maku Path"],
+    ["Dark Lighthouse", "Spirit's Grave"],
+    ["Toy Chest", "Wing Dungeon"],
+    ["Murmuring Reef", "Moonlit Grotto"],
+    ["Sleeping Forge", "Skull Dungeon"],
+    ["Echo Cathedral", "Crown Dungeon"],
+    ["Sky Spiral", "Mermaid's Cave"],
+    ["Frost Palace", "Jabu-Jabu's Belly"],
+    ["Sleepless Tower", "Ancient Tomb"],
+    ["", ""],
+    ["", ""],
+    ["The Snakes' Burrow", "Hero's Cave"]
 ]
+DUNGEON_PROTO_NAMES = [d[1] for d in ALL_DUNGEONS]
+DUNGEON_NAMES = [d[0] for d in ALL_DUNGEONS]
 
 DUNGEON_ITEM_NAMES = []
 for d in DUNGEON_NAMES:
     if d == "":
         continue
     DUNGEON_ITEM_NAMES.extend([
+        f"Dungeon Map ({d})",
+        f"Compass ({d})",
+        f"Small Key ({d})",
+        f"Master Key ({d})",
+        f"Boss Key ({d})"
+    ])
+
+DUNGEON_PROTO_ITEM_NAMES = []
+for d in DUNGEON_PROTO_NAMES:
+    if d == "":
+        continue
+    DUNGEON_PROTO_ITEM_NAMES.extend([
         f"Dungeon Map ({d})",
         f"Compass ({d})",
         f"Small Key ({d})",

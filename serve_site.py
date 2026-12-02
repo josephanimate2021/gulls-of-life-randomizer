@@ -34,15 +34,15 @@ for file in os.listdir(DIR_START):
     def make_eobs():
         maxes = {}
         mins = {}
-        total_banks = max([val.bank for _, val in parsed_sym.get_labels().items()])
+        total_banks = max([val[0].bank for _, val in parsed_sym.get_labels().items()])
         bank_caves = []
         def find(find_max) -> Any:
             offsets = []
             labels = []
             maxLabels = []
             for label, val in parsed_sym.get_labels(False).items():
-                if val.bank == len(maxes if find_max else mins):
-                    offsets.append(val.offset)
+                if val[0].bank == len(maxes if find_max else mins):
+                    offsets.append(val[0].offset)
                     labels.append(label)
             if len(offsets) > 0:
                 maxOffset = max(offsets) if find_max else min(offsets)

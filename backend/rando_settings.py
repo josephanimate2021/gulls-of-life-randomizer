@@ -1,5 +1,4 @@
 import json
-import copy
 
 from .data.constants import ISLANDS
 starting_island_options = {i: i for i in ISLANDS.keys()}
@@ -24,6 +23,7 @@ SETTINGS = {
                 },
                 4: {
                     "dev": ["Version de développement", "Dev Build"],
+                    "prototype": ["Version prototype", "Prototype Build"]
                 }
             },
             "fr": "Version Romhack"

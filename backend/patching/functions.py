@@ -197,110 +197,111 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
     groups: list[list[str | int | list[int]]] = [["group1MapaaObjectData", 0]] if not patch_data["show_ballade_cutscenes"] else []
     if not patch_data["show_ballade_cutscenes"]:
         rooms_for_applyflag40 = [] # for cutscenes with INTERAC_MARINE (and a few others)
-        # Change the condition to check for an always set global flag instead of a room flag for the first time marin interaction in a dream.
-        marineHumanScriptAddr = parsed_sym.find("label", "marineHumanScript")[0]
-        bank, offset = marineHumanScriptAddr.__str__().split(":")
-        asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db jumpifglobalflagset,GLOBALFLAG_INTRO_DONE"
-        if not using_onedungeon_version(patch_data):
-            # D1         
+        if patch_data["romhack_version"] != "prototype":
+            # Change the condition to check for an always set global flag instead of a room flag for the first time marin interaction in a dream.
+            marineHumanScriptAddr = parsed_sym.find("label", "marineHumanScript")[0]
+            bank, offset = marineHumanScriptAddr.__str__().split(":")
+            asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db jumpifglobalflagset,GLOBALFLAG_INTRO_DONE"
+            if not using_onedungeon_version(patch_data):
+                # D1         
 
-            # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
-            # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
-            arr = ["arrivalTalk"]
-            if patch_data["romhack_version"] in ["dev"]:
-                arr.append("praise")
-            for s in arr: # Same thing with the praise block
-                praiseAddr = parsed_sym.find("label", s)[0]
-                bank, offset = praiseAddr.__str__().split(":")
-                asm_code[f"{bank}/{offset}/"] = "jp interactionDelete"
+                # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
+                # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
+                arr = ["arrivalTalk"]
+                if patch_data["romhack_version"] in ["dev"]:
+                    arr.append("praise")
+                for s in arr: # Same thing with the praise block
+                    praiseAddr = parsed_sym.find("label", s)[0]
+                    bank, offset = praiseAddr.__str__().split(":")
+                    asm_code[f"{bank}/{offset}/"] = "jp interactionDelete"
 
-            # Give the user the dream notebook without a cutscene sequence.
-            marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
-            bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
-            offsetAsInt = int(offset, 16)
-            asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = ( # TODO: dream notebook check
-                f"db giveitem,$12,$00"
-            )
-            asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
-            asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
-            asm_code[f"{bank}/{simple_hex(offsetAsInt + 23, 4)}/"] = f"db $42" # (wWarpDestPos) Same thing here.
-            asm_code[f"{bank}/{simple_hex(offsetAsInt + 31, 4)}/"] = f"db $81" # (wWarpDestGroup) And here.
-
-            if not settings_copy["open_all_islands"]:
-                groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
-
-                # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
-                marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
-                bank, offset = marinEndingBeachAddr.__str__().split(":")
+                # Give the user the dream notebook without a cutscene sequence.
+                marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
+                bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
                 offsetAsInt = int(offset, 16)
-                asm_code[f"{bank}/{offset}/"] = (
-                    "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
-                    "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2
-                    "db writememory\n"
-                    "dw wBalladeEnding\n"
-                    "db $00\n"
-                    "db enablemenu\n"
-                    "db enableinput\n"
-                    "db scriptend"
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = ( # TODO: dream notebook check
+                    f"db giveitem,$12,$00"
                 )
-            else:
-                groups.pop() # Prevent the interaction in room 1aa from getting removed.
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 23, 4)}/"] = f"db $42" # (wWarpDestPos) Same thing here.
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 31, 4)}/"] = f"db $81" # (wWarpDestGroup) And here.
 
-                # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
-                marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
-                bank, offset = marineBeachScriptAddr.__str__().split(":")
-                asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
+                if not settings_copy["open_all_islands"]:
+                    groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
 
-            # D2
-            # Start with modifying the d2 portion of the endings block before going down the line.
-            chapterEndingAddr = parsed_sym.find("label", "chapterEnding@endings")[0]
-            bank, offset = chapterEndingAddr.__str__().split(":")
-            offsetAsInt = int(offset, 16) + 4
-            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw setEndFlagsD2beg"
-            asm_code[f"{bank}//setEndFlagsD2beg"] = (
-                (
-                    f"db $0{ENDINGS_ENUM.index('END_SOUND')},$d0\n"
-                    f"db $0{ENDINGS_ENUM.index('END_FLAG')},$52\n"
-                ) if not settings_copy["open_all_islands"] else ""
-                f"db $0{ENDINGS_ENUM.index('END_STEP')},$11"
-            )
-            offsetAsInt += 6
-            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw setEndFlagsD2End"
-            asm_code[f"{bank}//setEndFlagsD2End"] = (
-                f"db $0{ENDINGS_ENUM.index('END_STEP')},$00\n"
-                f"db $0{ENDINGS_ENUM.index('END_DONE')}"
-            )
-
-            if patch_data["romhack_version"] in ["dev"]:
-                # D3-D7
-
-                # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
-                snds = ["SND_TELEPORT", "SND_SOLVEPUZZLE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
-
-                # Loop until all of the code is inserted into the appropriate places.
-                for i in range(3, 8):
-                    offsetAsInt += 6
-                    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
-                    asm_code[f"{bank}//setEndFlagsD{i}"] = (
-                        (
-                            f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
-                            f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
-                        ) if not settings_copy["open_all_islands"] else ""
-                        f"db $0{ENDINGS_ENUM.index('END_DONE')}"
+                    # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
+                    marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
+                    bank, offset = marinEndingBeachAddr.__str__().split(":")
+                    offsetAsInt = int(offset, 16)
+                    asm_code[f"{bank}/{offset}/"] = (
+                        "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
+                        "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2
+                        "db writememory\n"
+                        "dw wBalladeEnding\n"
+                        "db $00\n"
+                        "db enablemenu\n"
+                        "db enableinput\n"
+                        "db scriptend"
                     )
-                    if i == 3: # Special case for d3.
-                        offsetAsInt += 6
+                else:
+                    groups.pop() # Prevent the interaction in room 1aa from getting removed.
 
-            if patch_data["romhack_version"] not in ["0.3.1", "0.3"]: # Remove the jack dialog from the game.
-                marineHumanScriptAddr = parsed_sym.find("label", "marineJackScript")[0]
-                bank, offset = marineHumanScriptAddr.__str__().split(":")
-                asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
-            #set_room_flags(0x40, rooms_for_applyflag40, rom_flags)
-        else:
-            # Cancels the d1 ending sequence.
-            marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript")[0]
-            bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
-            asm_code[f"{bank}/{offset}/"] = "db scriptend"
+                    # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
+                    marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
+                    bank, offset = marineBeachScriptAddr.__str__().split(":")
+                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
+
+                # D2
+                # Start with modifying the d2 portion of the endings block before going down the line.
+                chapterEndingAddr = parsed_sym.find("label", "chapterEnding@endings")[0]
+                bank, offset = chapterEndingAddr.__str__().split(":")
+                offsetAsInt = int(offset, 16) + 4
+                asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw setEndFlagsD2beg"
+                asm_code[f"{bank}//setEndFlagsD2beg"] = (
+                    (
+                        f"db $0{ENDINGS_ENUM.index('END_SOUND')},$d0\n"
+                        f"db $0{ENDINGS_ENUM.index('END_FLAG')},$52\n"
+                    ) if not settings_copy["open_all_islands"] else ""
+                    f"db $0{ENDINGS_ENUM.index('END_STEP')},$11"
+                )
+                offsetAsInt += 6
+                asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw setEndFlagsD2End"
+                asm_code[f"{bank}//setEndFlagsD2End"] = (
+                    f"db $0{ENDINGS_ENUM.index('END_STEP')},$00\n"
+                    f"db $0{ENDINGS_ENUM.index('END_DONE')}"
+                )
+
+                if patch_data["romhack_version"] in ["dev"]:
+                    # D3-D7
+
+                    # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
+                    snds = ["SND_TELEPORT", "SND_SOLVEPUZZLE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
+
+                    # Loop until all of the code is inserted into the appropriate places.
+                    for i in range(3, 8):
+                        offsetAsInt += 6
+                        asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
+                        asm_code[f"{bank}//setEndFlagsD{i}"] = (
+                            (
+                                f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
+                                f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
+                            ) if not settings_copy["open_all_islands"] else ""
+                            f"db $0{ENDINGS_ENUM.index('END_DONE')}"
+                        )
+                        if i == 3: # Special case for d3.
+                            offsetAsInt += 6
+
+                if patch_data["romhack_version"] not in ["0.3.1", "0.3"]: # Remove the jack dialog from the game.
+                    marineHumanScriptAddr = parsed_sym.find("label", "marineJackScript")[0]
+                    bank, offset = marineHumanScriptAddr.__str__().split(":")
+                    asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
+                #set_room_flags(0x40, rooms_for_applyflag40, rom_flags)
+            else:
+                # Cancels the d1 ending sequence.
+                marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript")[0]
+                bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
+                asm_code[f"{bank}/{offset}/"] = "db scriptend"
 
         for info in groups:
             l = parsed_sym.find("label", info[0])
