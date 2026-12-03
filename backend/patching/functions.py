@@ -28,16 +28,11 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
     Applies randomized locations to the ROM data.
     """
     if settings_copy["shuffle_items"]:
-        collect_mode = CollectMode(patch_data, parsed_sym)
-        for location_name, location_data in locations_data.items():
-            if (
-                'treasure_spawn_mode' not in location_data 
-                or location_name not in patch_data["locations"]
-            ):
-                continue
+        collect_mode = CollectMode(patch_data, parsed_sym, bank_caves)
+        for location_name, location_data in collect_mode.locations.items():
             item_name = patch_data["locations"][location_name]
             item_ids = get_item_id_and_subid(item_name)
-            item_ids[1] = collect_mode.get_item_subid(location_name, item_ids, asm_code, bank_caves, rom)
+            item_ids[1] = collect_mode.get_item_subid(location_name, item_ids, asm_code, rom)
             if "shortName" in location_data:
                 wholeid = (item_ids[0] << 8) + item_ids[1]
                 sname = location_data["shortName"]
@@ -62,9 +57,15 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             else:
                 pass # TODO: collect mode on nonchest items.
         shuffle_boss_items(patch_data, parsed_sym, asm_code)
+        collect_mode.finalize_bank_caves()
 
         balladeNpc01ScriptStartAddr = parsed_sym.find("label", "balladeNpc01Script")[0]
         bank = balladeNpc01ScriptStartAddr.__str__().split(":")[0]
+        balladeNpc01ScriptEndAddr = parsed_sym.find("label", "ecom_incState")[0]
+        bank_caves[balladeNpc01ScriptStartAddr.bank] = [
+            [balladeNpc01ScriptStartAddr.offset, 0x4000],
+            bank_caves[balladeNpc01ScriptStartAddr.bank]
+        ]
         asm_code[f"{bank}//getItemFromMistWorker"] = (
             "db initcollisions\n"
         "@loop:\n"
