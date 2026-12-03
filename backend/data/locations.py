@@ -3,12 +3,14 @@ from .logic.logic_predicates import *
 
 # Setup in gameplay order.
 locations_data = {
-    #"Mist Island (Real World): Hardhat Worker": { Leaving this guy alone for now.
-        #"vanila_item": "Sword",
-        #"requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
-        #"shortName": "mistWorker",
-        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT
-    #},
+    "Mist Island (Real World): Hardhat Worker": {
+        "vanila_item": "Sword",
+        "requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
+        "shortName": "mistWorker",
+        "not_compatiable_versions": ["prototype"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "bit_mask": 0x20
+    },
     #"Mist Island (Real World): Shop": { TODO
         #"vanila_item": "Potion",
         #"requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
@@ -130,13 +132,14 @@ locations_data = {
         "dungeon": 1
     },
     #TODO: Essence check (d1).
-     #"Mist Island (Real World): D1 Ending Cutscene": { TODO
-     #  "vanila_item": "Dream Notebook",
-      # "requirements": None,
-        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        #"shortName": "dreamNotebookCheck"
-        #"compatiable_versions": ["1.0_2", "dev"],
-    #}
+    "Mist Island (Real World): D1 Ending Cutscene": {
+        "vanila_item": "Dream Notebook",
+        "requirements": None,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "dreamNotebookCheck",
+        "compatiable_versions": ["1.0_2", "dev"],
+        "bit_mask": 0x40
+    },
     #"Jingle Island (Real World): Shop": { TODO
      #  "vanila_item": "Bombs (10)",
       # "requirements": None,
@@ -247,20 +250,26 @@ locations_data = {
         #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         #"compatiable_versions": ["dev"],
     #},
-    #"Lagoon Island (Real World): Trade In Bottle": {
-        #"vanila_item": "Progressive Flippers",
-        #"requirements": {
-            #"all": [
+    "Lagoon Island (Real World): Trade In Bottle": {
+        "vanila_item": "Zora's Flippers",
+        "requirements": {
+            "all": [
                 #("Letter In a Bottle", 1)
-            #]
-        #},
-        #"shortName": "bottleTrade",
-        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        #"compatiable_versions": ["dev"],
-    #},
+                ("conditional", True)
+            ]
+        },
+        "bit_mask": 0x40,
+        "shortName": "bottleTrade",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+    },
     "Murmuring Reef: Dungeon Map Chest": {
         "vanila_item": "Dungeon Map (Murmuring Reef)",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
         "room": 0x0540,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 3,
@@ -324,5 +333,16 @@ locations_data = {
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
+    },
+    "Mist Island (Real World): Burried Heart": {
+        "vanila_item": "Piece of Heart",
+        "requirements": {
+            "all": [
+                ("Shovel", 1)
+            ]
+        },
+        "shortName": "buriedHeart",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT
     },
 }

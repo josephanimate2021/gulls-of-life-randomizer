@@ -34,7 +34,8 @@ class Randomizer():
                         filler_items.append(p)
         return random.choice(filler_items)
 
-    def generate_seed(self, settings: dict):
+    def generate_seed(self, b64settings: str):
+        settings = json.loads(base64.b64decode(b64settings).decode())
         # Check to see if the shuffle_all setting is checked. If so, check all other items assosiated with it.
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
@@ -63,7 +64,17 @@ class Randomizer():
                     van_items.append(info["vanila_item"])
                     settings["locations"][location] = info["vanila_item"]
                 if self.settings_copy["shuffle_items"]:
-                    random.shuffle(van_items)
+                    if settings["guarentee_sword"]:
+                        array = []
+                        l = 1
+                        for i in range(l, len(van_items)):
+                            array.append(van_items[i])
+                        random.shuffle(array)
+                        while len(van_items) > l:
+                            van_items.pop()
+                        van_items.extend(array)
+                    else:
+                        random.shuffle(van_items)
                     for i, location in enumerate(settings["locations"]):
                         settings["locations"][location] = van_items[i]
                 print(settings["locations"])
@@ -216,6 +227,7 @@ class Randomizer():
                                                     if (
                                                         "dungeon" in self.location_data[loc] 
                                                         and self.location_data[loc]["dungeon"] == data["dungeon"]
+                                                        and not loc.endswith("Boss")
                                                     ):
                                                         arr2.append(loc)
                                                 junk_locs = arr2
@@ -263,9 +275,12 @@ class Randomizer():
                     settings["locations"] = locations_in_logic
                     print(locations_in_logic)
         open("settings_copy.json", "w").write(json.dumps(self.settings_copy))
-        return json.dumps(settings)
+        open("rando_result.json", "w").write(json.dumps(settings))
+        return True
 
-    def patch_rom(self, patch_data: dict) -> dict[str, str]:
+    def patch_rom(self, lang_index: int) -> dict[str, str]:
+        patch_data = json.loads(open("rando_result.json").read())
+        patch_data["apply_fr_lang"] = lang_index == 0
         # Define variables
         rom = open("romhack.gbc", "rb").read()
         rom_data = RomData(rom)
@@ -331,6 +346,7 @@ class Randomizer():
         # Compile ASM code.
         for p, v in parsed_sym.get_labels(as_defines=True).items():
             DEFINES[p] = v
+        print(bank_caves)
         assembler = Z80Assembler(bank_caves, DEFINES, rom)
         print(f"Compiling ASM files...")
         print(asm_code)
@@ -348,7 +364,8 @@ class Randomizer():
         open("romhack.gbc", "wb").write(rom_data.output())
         return json.dumps({
             "seed": base64.b64encode(str(patch_data).encode("ascii")).decode("ascii"),
-            "patched": True
+            "patched": True,
+            "patch_data": json.dumps(patch_data)
         })
 
     def validate_rom(self) -> bool:

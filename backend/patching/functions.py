@@ -1,59 +1,17 @@
 import os
-from typing import Optional
 
+from .collect_mode import CollectMode
 from ..ap.patching.RomData import RomData
 from .sym import sym
 from ..data.items import ITEMS_DATA
 from ..data.locations import *
+from .helpers import *
 from ..ap.patching.Util import simple_hex
 from ..ap.patching.z80asm.Assembler import Z80Assembler, Z80Block, GameboyAddress
 from ..ap.patching.z80asm.Util import value_to_byte_array
 from .set_rom_flags import RomGlobalFlags
 from .defines import DEFINES
 
-def modify_collect_mode(patch_data: dict, parsed_sym: sym, asm_code: dict, bank_caves: list[int | list[int | list[int]]]):
-    asm_code[f"00//lookupCollectMode"] = (
-        "push bc\n"
-        "push de\n"
-        "push hl\n"
-        f"ld e,$01\n"
-        "ld hl,lookupCollectMode_body\n"
-        "call interBankCall\n"
-        "ld a,e\n"
-        "pop hl\n"
-        "cp $ff\n"
-        "jr nz,@next\n"
-        "dec hl\n"
-        "ldi a,(hl)\n"
-        "@next:\n"
-        "pop de\n"
-        "pop bc\n"
-        "ret"
-    )
-    asm_code[f"01//lookupCollectMode_body"] = (
-        "ld e,$71\n"
-        "ld a,(de)\n"
-        "ld e,a\n"
-        "and a\n"
-        "ret nz\n"
-        "ld a,(wActiveGroup)\n"
-        "ld b,a\n"
-        "ld a,(wActiveRoom)\n"
-        "ld c,a\n"
-        "ld e,$01\n"
-        "ld hl,collectPropertiesTable\n"
-        "call searchDoubleKey\n"
-        "ld a,$00  ; Don't use \"xor a\" here since it would affect C flag!\n"
-        "ld e,$02\n"
-        "ret nc\n"
-        
-        "ld a,(hl)\n"
-        "ld e,a\n"
-        "cp $80\n"
-        "ret c\n"
-
-        "ret"
-    )
 
 def apply_bugfixes(rom_data: RomData, parsed_sym: sym) -> None:
     """
@@ -64,16 +22,13 @@ def apply_bugfixes(rom_data: RomData, parsed_sym: sym) -> None:
             l = parsed_sym.find("label", line.strip().split(".")[0])
             if l is not None:
                 rom_data.write_bytes(l[0].address_in_rom(), open(f"bugfixes/{line.strip()}", "rb").read())
-    
-# helper function that adds param2 to i unless stopped by my base case, which is helpful for finding the right rom address for a certain param in a table despite changes in the disasm code.
-def find_address_for_param_helper(lineNumber, param, param2 = 4, i=0,c=0) -> int:
-    return i - param if c == lineNumber else find_address_for_param_helper(lineNumber, param, param2, i + param2, c + 1)
 
 def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: dict, parsed_sym: sym, bank_caves: list[int | list[int | list[int]]], asm_code: dict) -> None:
     """
     Applies randomized locations to the ROM data.
     """
     if settings_copy["shuffle_items"]:
+        collect_mode = CollectMode(patch_data, parsed_sym)
         for location_name, location_data in locations_data.items():
             if (
                 'treasure_spawn_mode' not in location_data 
@@ -82,12 +37,13 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 continue
             item_name = patch_data["locations"][location_name]
             item_ids = get_item_id_and_subid(item_name)
+            item_ids[1] = collect_mode.get_item_subid(location_name, item_ids, asm_code, bank_caves, rom)
             if "shortName" in location_data:
                 wholeid = (item_ids[0] << 8) + item_ids[1]
                 sname = location_data["shortName"]
-                DEFINES[f"locations.{sname}"] = simple_hex(wholeid, 4)
-                DEFINES[f"locations.{sname}.id"] = simple_hex(item_ids[0])
-                DEFINES[f"locations.{sname}.subid"] = simple_hex(item_ids[1])
+                DEFINES[f"locations.{sname}"] = f"${simple_hex(wholeid, 4)}"
+                DEFINES[f"locations.{sname}.id"] = f"${simple_hex(item_ids[0])}"
+                DEFINES[f"locations.{sname}.subid"] = f"${simple_hex(item_ids[1])}"
             if location_data['treasure_spawn_mode'] == TREASURE_SPAWN_CHEST and "room" in location_data:
                 table_addr = parsed_sym.find("label", "chestDataGroupTable")[0]
                 chest_addr = rom.get_chest_addr(location_data['room'], table_addr.bank, table_addr.offset)
@@ -106,6 +62,118 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             else:
                 pass # TODO: collect mode on nonchest items.
         shuffle_boss_items(patch_data, parsed_sym, asm_code)
+
+        balladeNpc01ScriptStartAddr = parsed_sym.find("label", "balladeNpc01Script")[0]
+        bank = balladeNpc01ScriptStartAddr.__str__().split(":")[0]
+        asm_code[f"{bank}//getItemFromMistWorker"] = (
+            "db initcollisions\n"
+        "@loop:\n"
+            "db checkabutton\n"
+            "db setdisabledobjectsto91\n"
+            "db jumpifroomflagset,$20\n"
+            "dw @hasItem\n"
+            "db showtext,$5a,$2b\n"
+            "db orroomflag,$20\n"
+            "db giveitem,locations.mistWorker.id,locations.mistWorker.subid\n"
+            "db showtext,$5a,$2e\n"
+            "db enableallobjects\n"
+            "db jumpalways\n"
+            "dw @loop\n"
+        "@hasItem:\n"
+            "db showtext,$5a,$21\n"
+            "db enableallobjects\n"
+            "db jumpalways\n"
+            "dw @loop"
+        )
+        for a in ["scripts", "scriptsSaved"]:
+            interactionCodee8ScriptsAddr = parsed_sym.find("label", f"interactionCodee8@{a}")[0]
+            bank, offset = interactionCodee8ScriptsAddr.__str__().split(":")
+            offsetAsInt = int(offset, 16) + 2
+            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
+                
+        if patch_data["romhack_version"] == "dev":
+            fill_burried_heart_loc(parsed_sym, asm_code)
+            fill_bottle_loc(parsed_sym, asm_code)
+            fill_tradebottle_loc(parsed_sym, asm_code)
+
+        if not using_onedungeon_version(patch_data) and (patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]):
+            chapterEndingAddr = parsed_sym.find("label", "marineEndingScript@inn")[0]
+            bank, offset = chapterEndingAddr.__str__().split(":")
+            offsetAsInt = int(offset, 16) + 7
+            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
+
+def fill_bottle_loc(parsed_sym: sym, asm_code: dict):
+    # Remove check for the flippers because we need to be able to pick up the bottle to get the trade in bottle check regardless of us having flippers.
+    bottleAddr = parsed_sym.find("label", "bottle")[0]
+    bank, offset = bottleAddr.__str__().split(":")
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld e,$00\n"
+        "ld a,(de)\n"
+        "or a\n"
+        "jr nz,$01\n"
+        "call $0000\n"
+        "jp c,$0001"
+    )))
+    fake_assembler.compile_all()
+    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
+    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "nop\nnop\nnop"
+
+    # Make script give a user the randomized item
+    bottleAddr = parsed_sym.find("label", "bottle@idle")[0]
+    bank, offset = bottleAddr.__str__().split(":")
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld c,$0e\n"
+        "call $0000\n"
+        "jr c,@stuff\n"
+        "ld e,$00\n"
+        "ld a,(de)\n"
+        "or a\n"
+        "ret z\n"
+    "@stuff:\n"
+        "ld e,$00\n"
+        "call $0001"
+    )))
+    fake_assembler.compile_all()
+    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
+    #asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.bottleCheck"
+
+def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
+    gaspardAddr = parsed_sym.find("label", "gaspard@gift")[0]
+    bank, offset = gaspardAddr.__str__().split(":")
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld a,($0000)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld a,$00\n"
+        "call $0001"
+    )))
+    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
+    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.bottleTrade"
+    pass
+
+def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
+    burriedHeartAddr = parsed_sym.find("label", "buriedHeart@watch")[0]
+    bank, offset = burriedHeartAddr.__str__().split(":")
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block(f"00/0000/", (
+        "call $0000\n"
+        "ld b,a\n"
+        "ld e,$71\n"
+        "ld a,(de)\n"
+        "cp b\n"
+        "ret z\n"
+        "call $0001\n"
+        "set 6,(hl)\n"
+        "ld a,$00\n"
+        "call $0002"
+    )))
+    fake_assembler.compile_all()
+    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
+    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.buriedHeart"
+
 
 def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
     bossItemTable = []
@@ -219,8 +287,8 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
                 bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
                 offsetAsInt = int(offset, 16)
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = ( # TODO: dream notebook check
-                    f"db giveitem,$12,$00"
+                asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = (
+                    f"db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
                 )
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
@@ -250,7 +318,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
                     marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
                     bank, offset = marineBeachScriptAddr.__str__().split(":")
-                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(8 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
+                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(7 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
@@ -279,7 +347,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     snds = ["SND_TELEPORT", "SND_SOLVEPUZZLE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
 
                     # Loop until all of the code is inserted into the appropriate places.
-                    for i in range(3, 8):
+                    for i in range(3, 7):
                         offsetAsInt += 6
                         asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
                         asm_code[f"{bank}//setEndFlagsD{i}"] = (
@@ -403,7 +471,7 @@ def modify_dream_timer(patch_data: dict, parsed_sym: sym, asm_code: dict):
     # Loop the way to adding code.
     for i in range(len(frame_array)):
         # Convert the asm code into bytes with the assembler.
-        fake_assembler = Z80Assembler([0], {}, rando.rom)
+        fake_assembler = Z80Assembler([0], {}, bytes())
         fake_assembler.add_block(Z80Block("00/0000/", code))
         fake_assembler.compile_all()
 

@@ -78,8 +78,9 @@ class sym():
             defs = self.get_defs()
             if "_findFromBankAndAddr" in type:
                 for lbl, l in labels.items():
-                    if l.__str__() == label:
-                        return lbl
+                    for i in range(len(l)):
+                        if l[i].__str__() == label:
+                            return lbl
             elif label in labels:
                 return labels[label]
             elif label in defs:

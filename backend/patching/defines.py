@@ -163,7 +163,7 @@ DEFINES = {
     "jumpifglobalflagset": "$b5",
     "setglobalflag": "$b6",
     "script_nop": "$b7",
-    "setdisabledobjectsto00": "$b9",
+    "enableallobjects": "$b9",
     "setdisabledobjectsto11": "$ba",
     "disableinput": "$bd",
     "enablemenu": "$bc",

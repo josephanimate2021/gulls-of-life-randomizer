@@ -23,8 +23,7 @@ ITEMS_DATA = {
     },
     "Spinning Boomerang": {
         'classification': ItemClassification.progression,
-        'id': 0x06,
-        'subid': 0x04
+        'id': 0x06
     },
     "Lantern Of Dreams": {
         'classification': ItemClassification.progression,

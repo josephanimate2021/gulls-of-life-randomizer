@@ -90,7 +90,6 @@ SETTINGS = {
         },
         "guarentee_sword": {
             "default": True,
-            "disabled": True,
             "description": ["Lorsque cette option est activée, un ouvrier portant un casque de chantier sur l'île de Mist aura toujours une épée sur lui, quelles que soient les conditions logiques.", "When enabled, a hardhat worker on mist island will always have a sword on him, no matter the logic conditions."],
             "fr": "Assurer une épée"
         },

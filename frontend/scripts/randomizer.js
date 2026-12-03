@@ -479,7 +479,7 @@ class Randomizer {
         ].join(" "))) : true);
         if (this.loadingROM) {
             this.rando_status_elem.textContent = SBT("Changement d'emplacement...", "Shuffling Locations...")
-            this.pyodide.runPythonAsync(this.pyCode + `\nrando.generate_seed(json.loads('${JSON.stringify(this.rando_settings)}'))`).then(async patch_data => {
+            this.pyodide.runPythonAsync(this.pyCode + `\nrando.generate_seed('${btoa(JSON.stringify(this.rando_settings))}')`).then(async () => {
                 this.rando_status_elem.textContent = SBT("Modification de la ROM...", "Patching ROM...")
                 for (const ext of ["bps", "sym", "txt", "json"]) {
                     if (!this.loadingROM) {
@@ -520,15 +520,13 @@ class Randomizer {
                         else this.pyodide.FS.writeFile(`/home/pyodide/romhack.${ext}`, await fetchStats.text());
                     }
                 }
-                if (this.loadingROM) this.pyodide.runPythonAsync(this.pyCode + `\nimport json\nrando.patch_rom(json.loads('${JSON.stringify(Object.assign(JSON.parse(patch_data), {
-                    "apply_fr_lang": this.lang_index == 0
-                }))}'))`).then(i => {
+                if (this.loadingROM) this.pyodide.runPythonAsync(this.pyCode + `\nrando.patch_rom(${this.lang_index})`).then(i => {
                     const rom_info = JSON.parse(i)
                     if (rom_info.patched) {
                         this.showRandoScreen(true)
                         document.getElementById("spoilerLogDownload").setAttribute("href", `data:application/json;base64,${btoa(JSON.stringify({
-                            seed: btoa(patch_data),
-                            patch_data: JSON.parse(patch_data),
+                            seed: rom_info.seed,
+                            patch_data: JSON.parse(rom_info.patch_data),
                         }, null, "\t"))}`);
                         const romhackFile = new BinFile(this.pyodide.FS.readFile("romhack.gbc"))
                         const patch = RomPatcher.createPatch(this.romFile, romhackFile, "bps", {})
