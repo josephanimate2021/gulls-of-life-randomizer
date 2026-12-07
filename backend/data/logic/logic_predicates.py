@@ -19,30 +19,33 @@ def get_rando_settings():
 
 def require_kill_normal_enemy(can_kill_with_hook: bool = False, pit_available: bool = False):
     rando_settings = get_rando_settings()
-    possible_items = ["Biggoron's Sword"]
-    has_sword = rando_settings is None or rando_settings["guarentee_sword"]
-    if has_sword:
-        possible_items = ["conditional"]
-    else:
-        if pit_available:
-            possible_items.append("Shield")
-        if can_kill_with_hook:
-            possible_items.append("Echo Hook")
-        if rando_settings["logic"] == "medium":
-            possible_items.extend(["Bombs (10)", "Cane of Dreams", "Bombchus (10)"])
-    return {"all": [(random.choice(possible_items), True if has_sword else 1)]}
+    possible_items = ["Biggoron's Sword", "Sword"]
+    if rando_settings is not None:
+        if rando_settings["guarentee_sword"]:
+            possible_items = ["conditional"]
+        else:
+            if pit_available:
+                possible_items.append("Shield")
+            if can_kill_with_hook:
+                possible_items.append("Echo Hook")
+            if rando_settings["logic"] == "medium":
+                possible_items.extend(["Bombs (10)", "Cane of Dreams", "Bombchus (10)"])
+    return {"any": [(i, True if i == "conditional" else 1) for i in possible_items]}
 
 def require_generic_boss_and_miniboss_kill(can_use_bombs: bool = False):
     rando_settings = get_rando_settings()
-    possible_items = []
-    has_sword = rando_settings is None or rando_settings["guarentee_sword"]
-    if not has_sword:
-        possible_items.append("Biggoron's Sword")
-        if can_use_bombs and rando_settings["logic"] == "medium":
-            possible_items.append("Bombs (10)")
-    else:
-        possible_items.append("conditional")
-    return {"all": [(random.choice(possible_items), True if has_sword else 1)]}
+    possible_items = ["Biggoron's Sword", "Sword"]
+    if rando_settings is not None:
+        if rando_settings["guarentee_sword"]:
+            possible_items = ["conditional"]
+        else:
+            if can_use_bombs and rando_settings["logic"] == "medium":
+                possible_items.append("Bombs (10)")
+    print(possible_items)
+    return {"any": [(i, True if i == "conditional" else 1) for i in possible_items]}
 
-def pick_sword(): # TODO: Use this function when collect mode is implemented.
-    return random.choice(["Biggoron's Sword", "Sword"])
+def require_item_that_spits_ember():
+    return {"any": [("Lantern Of Dreams", 1), ("Seed Shooter", 1)]}
+
+def can_dream_in_jingle():
+    return {"any": [("Sir Cork", 1), ("Lantern Of Dreams", 1)]}

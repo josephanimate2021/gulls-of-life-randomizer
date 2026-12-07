@@ -146,6 +146,7 @@ DEFINES = {
     "generatesecret":"$86", # Secret needs to be between ranges 10 and 19 in order for it to be properly generated.
     "jumptable_memoryaddress": "$87",
     "setcoords": "$88",
+    "turntofacelink": "$8a",
     "setcollisionradii": "$8d",
     "setanimation": "$8f",
     "writememory": "$91",
@@ -153,6 +154,7 @@ DEFINES = {
     "setangleandanimation": "$96",
     "rungenericnpc": "$97",
     "showtext": "$98",
+    "showloadedtext": "$9c",
     "checkabutton": "$9e",
     "checkcfc0_bit0": "$a0",
     "jumpifroomflagset": "$b0",

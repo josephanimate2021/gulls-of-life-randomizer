@@ -54,54 +54,60 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                     item_ids[1] = 0x02
                 print(item_name, item_ids)
                 rom.write_bytes(chest_addr, item_ids)
-            else:
-                pass # TODO: collect mode on nonchest items.
+                
         shuffle_boss_items(patch_data, parsed_sym, asm_code)
         collect_mode.finalize_bank_caves()
+        if patch_data["romhack_version"] != "prototype": # Make the mist island fishermen give link a randomized item.
+            balladeNpc01ScriptStartAddr = parsed_sym.find("label", "balladeNpc01Script")[0]
+            bank = balladeNpc01ScriptStartAddr.__str__().split(":")[0]
+            bank_caves[balladeNpc01ScriptStartAddr.bank] = [
+                [balladeNpc01ScriptStartAddr.offset, 0x4000],
+                bank_caves[balladeNpc01ScriptStartAddr.bank]
+            ]
+            asm_code[f"{bank}//getItemFromMistWorker"] = (
+                "db initcollisions\n"
+            "@loop:\n"
+                "db checkabutton\n"
+                "db turntofacelink\n"
+                "db jumpifroomflagset,$20\n"
+                "dw @hasItem\n"
+                "db showtext,$5a,$2b\n"
+                "db orroomflag,$20\n"
+                "db giveitem,locations.mistWorker.id,locations.mistWorker.subid\n"
+                "db setanimation,$02\n"
+                "db jumpalways\n"
+                "dw @loop\n"
+            "@hasItem:\n"
+                "db showtext,$5a,$21\n"
+                "db setanimation,$02\n"
+                "db jumpalways\n"
+                "dw @loop"
+            )
 
-        balladeNpc01ScriptStartAddr = parsed_sym.find("label", "balladeNpc01Script")[0]
-        bank = balladeNpc01ScriptStartAddr.__str__().split(":")[0]
-        balladeNpc01ScriptEndAddr = parsed_sym.find("label", "ecom_incState")[0]
-        bank_caves[balladeNpc01ScriptStartAddr.bank] = [
-            [balladeNpc01ScriptStartAddr.offset, 0x4000],
-            bank_caves[balladeNpc01ScriptStartAddr.bank]
-        ]
-        asm_code[f"{bank}//getItemFromMistWorker"] = (
-            "db initcollisions\n"
-        "@loop:\n"
-            "db checkabutton\n"
-            "db setdisabledobjectsto91\n"
-            "db jumpifroomflagset,$20\n"
-            "dw @hasItem\n"
-            "db showtext,$5a,$2b\n"
-            "db orroomflag,$20\n"
-            "db giveitem,locations.mistWorker.id,locations.mistWorker.subid\n"
-            "db showtext,$5a,$2e\n"
-            "db enableallobjects\n"
-            "db jumpalways\n"
-            "dw @loop\n"
-        "@hasItem:\n"
-            "db showtext,$5a,$21\n"
-            "db enableallobjects\n"
-            "db jumpalways\n"
-            "dw @loop"
-        )
-        for a in ["scripts", "scriptsSaved"]:
-            interactionCodee8ScriptsAddr = parsed_sym.find("label", f"interactionCodee8@{a}")[0]
-            bank, offset = interactionCodee8ScriptsAddr.__str__().split(":")
-            offsetAsInt = int(offset, 16) + 2
-            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
+            b = ["scripts"]
+            if not has_first_version():
+                b.append("scriptsSaved")
+            for a in b:
+                interactionCodee8ScriptsAddr = parsed_sym.find("label", f"interactionCodee8@{a}")[0]
+                bank, offset = interactionCodee8ScriptsAddr.__str__().split(":")
+                offsetAsInt = int(offset, 16) + 2
+                asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
                 
         if patch_data["romhack_version"] == "dev":
             fill_burried_heart_loc(parsed_sym, asm_code)
             fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
 
-        if not using_onedungeon_version(patch_data) and (patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]):
+        if not using_onedungeon_version(patch_data) and (patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]) and patch_data["romhack_version"] == "1.0_2":
             chapterEndingAddr = parsed_sym.find("label", "marineEndingScript@inn")[0]
             bank, offset = chapterEndingAddr.__str__().split(":")
             offsetAsInt = int(offset, 16) + 7
             asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
+
+        # Make the seed shooter give a pair of ember seeds.
+        extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
+        rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
+        rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
 
 def fill_bottle_loc(parsed_sym: sym, asm_code: dict):
     # Remove check for the flippers because we need to be able to pick up the bottle to get the trade in bottle check regardless of us having flippers.
@@ -210,6 +216,7 @@ def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
     bank, offset = spawnHeartContainerAddr.__str__().split(":")
     asm_code[f"{bank}/{offset}/"] = "db asm15\ndw spawnBossItem"
 
+
 def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
     if patch_data["remove_cinematic_intro_sequence"]:
         runStageAddr = parsed_sym.find("label", "intro_runStage")[0]
@@ -278,7 +285,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
                 arr = ["arrivalTalk"]
                 if patch_data["romhack_version"] in ["dev"]:
-                    arr.append("praise")
+                    arr.extend(["praise", "dreamComment"])
                 for s in arr: # Same thing with the praise block
                     praiseAddr = parsed_sym.find("label", s)[0]
                     bank, offset = praiseAddr.__str__().split(":")
@@ -288,9 +295,10 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
                 bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
                 offsetAsInt = int(offset, 16)
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = (
-                    f"db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
-                )
+                if patch_data["romhack_version"] == "1.0_2":
+                    asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = (
+                        f"db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
+                    )
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
                 asm_code[f"{bank}/{simple_hex(offsetAsInt + 23, 4)}/"] = f"db $42" # (wWarpDestPos) Same thing here.
@@ -361,10 +369,6 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
 
-                if patch_data["romhack_version"] not in ["0.3.1", "0.3"]: # Remove the jack dialog from the game.
-                    marineHumanScriptAddr = parsed_sym.find("label", "marineJackScript")[0]
-                    bank, offset = marineHumanScriptAddr.__str__().split(":")
-                    asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
                 #set_room_flags(0x40, rooms_for_applyflag40, rom_flags)
             else:
                 # Cancels the d1 ending sequence.
@@ -372,10 +376,99 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
                 asm_code[f"{bank}/{offset}/"] = "db scriptend"
 
+            if patch_data["romhack_version"] not in ["0.3.1", "0.3"]: # Remove the jack dialog from the game.
+                marineHumanScriptAddr = parsed_sym.find("label", "marineJackScript")[0]
+                bank, offset = marineHumanScriptAddr.__str__().split(":")
+                asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
+
         for info in groups:
             l = parsed_sym.find("label", info[0])
             if l is not None: # Places set interactions inside a room.
                 rom_data.write_bytes(l[0].address_in_rom() + find_address_for_param_helper(info[1], -1), [0xff] if not value_in_index(info, 2) else info[2])
+
+def set_impa_script(parsed_sym: sym, asm_code: dict):
+    setScriptAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse")[0]
+    bank, offset = setScriptAddr.__str__().split(":")
+
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld e,$03\n"
+        "ld (de),a\n"
+        "rst 00"
+    )))
+    fake_assembler.compile_all()
+
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) + len(fake_assembler.blocks[0].byte_array), 4)}/"] = "dw impaScriptBeg"
+    asm_code[f"{bank}//impaScriptBeg"] = (
+        "ld bc,$3838\n"
+        "ld a,$20\n"
+        "call impaNpc_determineTextAndPositionInHouse@setTextAndPosition\n"
+        "ld (de),a\n"
+        "ld hl,impaScriptMid\n"
+        "ret"
+    )
+
+    impaScriptAddr = parsed_sym.find("label", "impaNpcScript_lookingAtPassage")[0]
+    bank, offset = impaScriptAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/impaScriptMid"] = (
+        "db initcollisions\n"
+    "@npcLoop:\n"
+        "db checkabutton\n"
+        "db turntofacelink\n"
+        "db showtext,$01,$20\n"
+        "db asm15\n"
+        "dw impaScriptEnd\n"
+        "db jumpalways\n"
+        "dw @npcLoop"
+    )
+
+    asm_code["15//impaScriptEnd"] = (
+        "push de\n"
+        "push hl\n"
+        
+        "ld b,TREASURE_EMBER_SEEDS\n"
+        "ld hl,wNumEmberSeeds\n"
+        
+    "@refillSeedsLoop:\n"
+        "ld a,b\n"
+        "call checkTreasureObtained\n"
+        "jr nc,@refillBombs\n"
+        "ld a,(hl)           ; currently owned seeds\n"
+        "cp $99\n"
+        "jr nc,@refillBombs\n"
+        "ld (hl),$99\n"
+        
+    "@refillBombs:\n"
+        "ld a,TREASURE_BOMBS\n"
+        "call checkTreasureObtained\n"
+        "jr nc,@refillBombchus\n"
+        "ld hl,wMaxBombs\n"
+        "ldd a,(hl)\n"
+        "ld (hl),a\n"
+        
+    "@refillBombchus:\n"
+        "ld a,TREASURE_BOMBCHUS\n"
+        "call checkTreasureObtained\n"
+        "jr nc,@refillHealth\n"
+        "ld hl,wNumBombchus\n"
+        "ld a,$10\n"
+        "ld (hl),a\n"
+        
+    "@refillHealth:\n"
+        "ld hl,wLinkMaxHealth\n"
+        "ldd a,(hl)\n"
+        "ld (hl),a\n"
+        
+        "; Play a sound and update status bar to give feedback\n"
+        "ld a,SND_GETSEED\n"
+        "call playSound\n"
+        "ld a,$03\n"
+        "ld (wStatusBarNeedsRefresh),a\n"
+        
+        "pop hl\n"
+        "pop de\n"
+        "ret"
+    )
 
 def set_room_flags(flag: int, rooms: int | list[int], rom_flags: RomGlobalFlags):
     if not isinstance(rooms, list) and isinstance(rooms, int):
@@ -385,14 +478,6 @@ def set_room_flags(flag: int, rooms: int | list[int], rom_flags: RomGlobalFlags)
             startflag = 0xc300 if room >= 0x600 else 0xc500 if room >= 0x200 else 0xc700
             rom_flags.insert_code(f"ld (${simple_hex(startflag + room, 4)}),a")
         rom_flags.insert_code(f"ld a,${simple_hex(flag)}")
-
-def value_in_index(arr: list, index: int):
-    try:
-        print("Yes, value is in index", arr[index])
-        return True
-    except:
-        print("Things didn't go as expected.")
-        return False
 
 def add_warp_to_start(parsed_sym: sym, asm_code: dict):
     menuFadeAddr = parsed_sym.find("label", "menuStateFadeIntoMenu")[0]

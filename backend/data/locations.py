@@ -43,11 +43,7 @@ locations_data = {
     },
     "Dark Lighthouse: Chest With Lever": {
         "vanila_item": "Rupees (50)",
-        "requirements": {
-            "all": [
-                ("Lantern Of Dreams", 1)
-            ]
-        },
+        "requirements": require_item_that_spits_ember(),
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041D,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -137,7 +133,7 @@ locations_data = {
         "requirements": None,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "dreamNotebookCheck",
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": ["1.0_2"],
         "bit_mask": 0x40
     },
     #"Jingle Island (Real World): Shop": { TODO
@@ -154,20 +150,9 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
     },
-    "Jingle Island (Real World): Chest Across Pit": {
-        "vanila_item": "Sir Cork",
-        "requirements": {
-            "all": [
-                ("Bombs (10)", 1)
-            ]
-        },
-        "room": 0x05b0,
-        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
-    },
     "Toy Chest: Compass Chest": {
         "vanila_item": "Compass (Toy Chest)",
-        "requirements": None,
+        "requirements": can_dream_in_jingle(),
         "room": 0x043a,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -193,7 +178,8 @@ locations_data = {
         "vanila_item": "Small Key (Toy Chest)",
         "requirements": {
             "all": [
-                has_small_keys(2, 1)
+                has_small_keys(2, 1),
+                ("Bombs (10)", 1)
             ]
         },
         "dungeon": 2,
@@ -213,9 +199,9 @@ locations_data = {
         "vanila_item": "Boss Key (Toy Chest)",
         "requirements": {
             "all": [
-                #require_generic_boss_and_miniboss_kill(True),
                 #has_small_keys(2, 2),
-                ("Spinning Boomerang", 1)
+                ("Spinning Boomerang", 1),
+                require_generic_boss_and_miniboss_kill(True)
             ]
         },
         "room": 0x042c,
@@ -267,7 +253,8 @@ locations_data = {
         "vanila_item": "Dungeon Map (Murmuring Reef)",
         "requirements": {
             "all": [
-                ("Zora's Flippers", 1)
+                ("Zora's Flippers", 1),
+                ("Lantern Of Dreams", 1)
             ]
         },
         "room": 0x0540,
@@ -292,7 +279,7 @@ locations_data = {
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
-        "requirements": None,#{
+        "requirements": require_generic_boss_and_miniboss_kill(),#{
             #"all": [
                 #has_small_keys(3, 1)
             #]
@@ -333,6 +320,17 @@ locations_data = {
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
+    },
+    "Jingle Island (Real World): Chest Across Pit": {
+        "vanila_item": "Sir Cork",
+        "requirements": {
+            "all": [
+                ("Bombs (10)", 1)
+            ]
+        },
+        "room": 0x05b0,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["1.0_2", "dev"],
     },
     "Mist Island (Real World): Burried Heart": {
         "vanila_item": "Piece of Heart",

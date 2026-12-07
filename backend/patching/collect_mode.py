@@ -75,7 +75,9 @@ class CollectMode():
 
             if item_ids[0] in [
                 0x05, # Swords have different levels, so we must keep the same subid.
-                0x41, # Same thing with trade items.
+                0x41, # Same thing with trade items
+                0x0a, # And echo hook
+                0x17, # Roc's Cape as well.
             ]:
                 addr += find_address_for_param_helper(item_ids[1], 0)
                 self.existing_item_collect_subids[location_name] = item_ids[1]
@@ -87,18 +89,35 @@ class CollectMode():
             tbank, toffset = self.treasureData_addr.__str__().split(":")
             addr_end = self.parsed_sym.find_addr_end(tbank, offset, 0)
             subid = 0
+
             # Parameters of a treasure object:
-            # param 1 is the collect mode (spawn + grab + (0x08 if you want to set an item flag, 0x00 otherwise))
-            # param 2 is the grab mode.
-            # param 3 is the parameter of the item.
-            # param 4 is the graphic to show when the item is obtained.
-            others_to_add = []
+            # param 0 is the collect mode (spawn + grab + (0x08 if you want to set an item flag, 0x00 otherwise))
+            # param 1 is the parameter of the item.
+            # param 2 is the text id for the item.
+            # param 3 is the graphic to show when the item is obtained.
+            others_to_add: list[int | list[int]] = []
+
+            # Structure for the others_to_add list variable:
+            # A list needs to be an element inside the variable. 
+            # The list should have the first element set to the entry point to get into in the treasureObjectData label.
+            # Then the last index can be an int to put into the item object (or a list of ints for the same purpose).
+
+            if item_ids[0] == 0x03:
+                others_to_add.extend([
+                    [1, [
+                        0x10, # Give ten bombs to the user.
+                        0x4d # Change text id to 4d for the normal bombs obtained prompt.
+                    ]]
+                ])
+
             if item_ids[0] == 0x11:
                 others_to_add.extend([
-                    [3, 3], # Fix lantern item sprite while equipped and in the inventory.
-                    [2, 0x71], # Add text for getting the lantern.
-                    [1, 0] # Change grab mode to zero
+                    [1, [
+                        0x03, # Fix lantern item sprite while equipped and in the inventory.
+                        0x71 # Change text id to tell the user they got lantern
+                    ]]
                 ])
+
             collect_modes = []
             while addr.address_in_rom() < addr_end.address_in_rom():
                 collect_mode = rom.read_byte(addr.address_in_rom())
@@ -107,8 +126,9 @@ class CollectMode():
                         for h in range(0x00, 0x09, 0x08):
                             if (s + g + h) == collect_mode:
                                 collect_modes.append([subid, collect_mode, addr])
-                                if s == spawn_mode and not (
-                                    item_ids[0] == 0x06 and subid == 3
+                                if s == spawn_mode and not ( # These conditions allow you to avoid certain item subids if defined correctly.
+                                    (item_ids[0] == 0x06 and subid == 3) # Magic Bommerang
+                                    or (item_ids[0] == 0x16 and subid == 2) # Power Glove
                                 ):
                                     if h == 0x00:
                                         rom.write_byte(addr.address_in_rom(), (s + g + TREASURE_SET_ITEM_ROOM_FLAG))
@@ -145,7 +165,7 @@ class CollectMode():
                 collect_mode_len = 0
                 if not isinstance(self.bank_caves[self.treasureData_addr.bank], list):
                     self.bank_caves[self.treasureData_addr.bank] = []
-                self.bank_caves[self.treasureData_addr.bank].append([self.treasureData_addr.offset, addr_end.offset])
+                self.bank_caves[self.treasureData_addr.bank].append([addr.offset, addr_end.offset])
                 for i in all_bytes:
                     if count == 0:
                         code += "db "

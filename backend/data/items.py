@@ -18,22 +18,21 @@ ITEMS_DATA = {
     },
     "Sword": {
         'classification': ItemClassification.progression,
-        'id': 0x05,
-        'hidden': True
+        'id': 0x05
     },
     "Spinning Boomerang": {
         'classification': ItemClassification.progression,
-        'id': 0x06
+        'id': 0x06,
     },
     "Lantern Of Dreams": {
         'classification': ItemClassification.progression,
         'id': 0x11,
-        'subid': 0x02                                                                                                          
+        'subid': 0x02                                                                                                 
     },
     "Dream Notebook": {
-        'classification': ItemClassification.progression, # Not actually needed, but will be implemented as a filler item once collect mode is implemented.
+        'classification': ItemClassification.progression,
         'id': 0x12,
-        'hidden': True                                                                                                        
+        'hidden': True                                                                                                      
     },
     "Echo Hook": {
         'classification': ItemClassification.progression,
@@ -50,21 +49,22 @@ ITEMS_DATA = {
     "Bombchus (10)": {
         'classification': ItemClassification.progression,
         'id': 0x0d,
-        'subid': 0x01
     },
     "Seed Shooter": {
         'classification': ItemClassification.progression,
         'id': 0x0f
     },
-    "Shovel": {
+    "Hourglass": {
         'classification': ItemClassification.progression,
-        'id': 0x15,
-        'hidden': True
+        'id': 0x14,
     },
-    "Power Glove": {
+    "Shovel": {
+        'classification': ItemClassification.filler,
+        'id': 0x15
+    },
+    "Power Bracelet": {
         'classification': ItemClassification.progression,
         'id': 0x16,
-        'subid': 0x02
     },
     "Roc's Cape": {
         'classification': ItemClassification.progression,
@@ -418,7 +418,7 @@ ITEMS_DATA = {
 
     # TODO: Trade Items (if any)
     "Sir Cork": {
-        'classification': ItemClassification.filler, # Not actually needed, but in the vanila game you would probably think that this is the only item that allowed you to dream on jingle island after giving the item to lila.
+        'classification': ItemClassification.progression, # Not actually needed, but in the vanila game you would probably think that this is the only item that allowed you to dream on jingle island after giving the item to lila.
         'id': 0x41,
         'subid': 0x0c
     },
