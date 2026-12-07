@@ -4,6 +4,8 @@ from ..ap.patching.Util import simple_hex
 from ..ap.patching.RomData import RomData
 from ..ap.patching.z80asm.Assembler import GameboyAddress
 
+import json
+
 from copy import copy
 class ObjectModifier():
     """
@@ -46,20 +48,81 @@ class ObjectModifier():
         self.objects_that_support_1_more_first_then_init = [0xf7, 0xfa]
         self.ignore_first_byte = False
 
+    @staticmethod
+    def assertScreenCheck(group: int, room: int):
+        assert group <= 5, f"There are only 5 room groups inside the Oracle of Ages (US) ROM. Group {group} was given."
+        assert room <= 0xff, f"There are only 255 rooms inside this game per group. Room {room} was given."
+
     def modify_objects_in_room(self, screen: int, bytes: list[list[int | str]], fit_over_existing_bytes: bool = False, rom: RomData | None = None, fit_over_asm_code: bool = False):
         """
-        Helper for calling the modify_object_data function inside the ObjectModifer class, which modifies objects in the game. This function calls it by creating some labels and pointers out of your screen parameter and your object parameters to get the job done.
+        Helper for calling the modify_object_data function inside the ObjectModifer class, which modifies objects in the game. 
+        This function calls it by creating some labels and pointers out of your screen parameter and your object parameters to get the job done.
         Parameters:
             screen (int): Room number inside the game as a hexdecimal.
         The last 3 parameters are explained over at the modify_object_data function.
         """
         group = screen >> 8
         room = screen & 0xff
-
-        assert group <= 5, f"There are only 5 room groups inside the Oracle of Ages (US) ROM. Group {group} was given."
-        assert room <= 0xff, f"There are only 255 rooms inside this game per group. Room {room} was given."
+        ObjectModifier.assertScreenCheck(group, room)
 
         self.modify_object_data(f"group{group}Map{simple_hex(room)}ObjectData", self.parsed_sym.find("label", f"group{group}ObjectDataTable")[0] + find_address_for_param_helper(room, 0, 2), bytes, fit_over_existing_bytes, rom, fit_over_asm_code=fit_over_asm_code)
+
+    def get_objects_from_room(self, screen: int, rom: RomData):
+        """
+        Helper for calling the get_objects_from_label function inside the ObjectModifer class, which gets all the objects in the game from a label. 
+        This function calls it by creating a label out of your screen parameter to get the job done.
+        Parameters:
+            screen (int): Room number inside the game as a hexdecimal.
+        The last parameter is explained over at the get_objects_from_label function, so is the return.
+        """
+        group = screen >> 8
+        room = screen & 0xff
+
+        ObjectModifier.assertScreenCheck(group, room)
+        return self.get_objects_from_label(f"group{group}Map{simple_hex(room)}ObjectData", rom)
+
+    def get_objects_from_label(self, label: str, rom: RomData) -> list[list[int]]:
+        """
+        Allows you to get all object data from the ROM by providing a label from the game's sym file.
+        Parameters:
+            label (str): A string that will be used to get all the bytes of the object.
+            rom (RomData): An Oracles ROM in the RomData class that will be used to get the bytes.
+        Returns:
+            bytes (list[list[int]]): A list containing all of the bytes from the game's objects that can be modified freely.
+        """
+        addr = self.parsed_sym.find("label", label)
+        assert addr is not None, f"{label} was not found inside the game's sym file."
+        addr = addr[0]
+
+        bank, offset = addr.__str__().split(":")
+        addr_end = self.parsed_sym.find_addr_end(bank, offset, 0)
+        data = rom.read_bytes(addr.address_in_rom(), addr_end.address_in_rom() - addr.address_in_rom())
+        c = 0
+        sc = 0
+        m_from_cc = False
+        array = []
+
+        while data[c] not in [0xfe, 0xff]:
+            if data[c] in self.valid_obj_firstbytes:
+                sc = self.supported_count_for_objects[data[c] - 0xf0]
+            arr = []
+            cc = copy(sc + c)
+            cc += 1 if data[c] in self.valid_obj_firstbytes else 0
+            if data[c] in self.objects_that_support_1_more_first_then_init:
+                m_from_cc = True
+            elif m_from_cc:
+                cc -= 1
+            for a in data[c:cc]:
+                arr.append(a)
+            while True:
+                c += 1
+                if c == cc or data[c] in self.valid_obj_firstbytes:
+                    m_from_cc = False
+                    break
+            array.append(arr)
+
+        array.append([data[c]])
+        return array
 
     def modify_object_data(self, label: str, addr_ponter: GameboyAddress | None, bytes: list[list[int | str]], fit_over_existing_bytes: bool = False, rom: RomData | None = None, ending_byte: int = 0xff, fit_over_asm_code: bool = False):
         """
@@ -112,6 +175,7 @@ class ObjectModifier():
                 first_byte = 0
                 sc = 0
                 m_from_cc = False
+
                 while data[c] != ending_byte:
                     if data[c] in self.valid_obj_firstbytes:
                         first_byte = data[c]
@@ -141,6 +205,7 @@ class ObjectModifier():
                     self.bank_caves[addr.bank] = []
                 self.bank_caves[addr.bank].append([addr.offset + 5, addr_end.offset])
 
+        has_one_validbyte = False
         while len(bytes) > 0:
             a = bytes[h]
 
@@ -150,19 +215,34 @@ class ObjectModifier():
             if h == len(bytes) - 1 and no_0xff:
                 bytes.append([0xfe])
 
-            assert len(a) == 1 or len(a) <= self.supported_count_for_objects[bytes[0][0] - 0xf0] + 1, "The number of bytes are incorrect for how you have your interaction object set up."
+            assert len(a) == 1 or len(a) <= self.supported_count_for_objects[bytes[0][0] - 0xf0] + 1, "The number of bytes are incorrect for how you have your interaction object set up. Current setup: " + json.dumps([
+                [hex(i) for i in a] for a in bytes
+            ], indent=4)
 
-            code += "db "
+            if not has_one_validbyte:
+                code += f"dw {a[0]}\n" if isinstance(a[0], str) else "db "
+                if len(a) == 1 and a[0] in self.valid_obj_firstbytes and a[0] not in [0xfe, 0xff]:
+                    has_one_validbyte = True
+            else:
+                has_one_validbyte = False
+
             for i in range(len(a)):
-                if a[i] in self.valid_obj_firstbytes and a[i] != 0xfe:
-                    last_byte = a[i]
-                if a[i] >= 0xf0:
-                    if self.ignore_first_byte != a[i] and a[i] in self.valid_obj_firstbytes:
-                        self.ignore_first_byte = False
-                    if self.ignore_first_byte == a[i]:
-                        continue
-                coma = "," if i != len(a) - 1 and not isinstance(a[i + 1], str) else "\n"
-                code += f"${simple_hex(a[i])}{coma}" if not isinstance(a[i], str) else f"dw {a[i]}\n"
+                if i == 0 and isinstance(a[0], str):
+                    continue
+                if not isinstance(a[i], str):
+                    if a[i] in self.valid_obj_firstbytes and a[i] != 0xfe:
+                        last_byte = a[i]
+                    if a[i] >= 0xf0:
+                        if self.ignore_first_byte != a[i] and a[i] in self.valid_obj_firstbytes:
+                            self.ignore_first_byte = False
+                        if self.ignore_first_byte == a[i]:
+                            continue
+                    coma = "," if has_one_validbyte or i != len(a) - 1 else "\n"
+                    code += f"${simple_hex(a[i])}{coma}"
+                else:
+                    if code.endswith(","):
+                        code = code[:len(code) - 1] + "\n"
+                    code += f"dw {a[i]}\n"
 
             if not no_0xff:
                 break

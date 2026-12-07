@@ -10,6 +10,7 @@ from ..ap.patching.Util import simple_hex
 from ..ap.patching.z80asm.Assembler import Z80Assembler, Z80Block, GameboyAddress
 from ..ap.patching.z80asm.Util import value_to_byte_array
 from .set_rom_flags import RomGlobalFlags
+from .modify_object_data import ObjectModifier
 from .defines import DEFINES
 
 
@@ -97,12 +98,6 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_burried_heart_loc(parsed_sym, asm_code)
             fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
-
-        if not using_onedungeon_version(patch_data) and (patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]) and patch_data["romhack_version"] == "1.0_2":
-            chapterEndingAddr = parsed_sym.find("label", "marineEndingScript@inn")[0]
-            bank, offset = chapterEndingAddr.__str__().split(":")
-            offsetAsInt = int(offset, 16) + 7
-            asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
@@ -264,13 +259,12 @@ def remove_additional_fileselect_options(parsed_sym: sym, asm_code: dict):
     bank, offset = fileSelectMode1state2Addr.__str__().split(":")
     asm_code[f"{bank}/{simple_hex(int(offset, 16) - 10, 4)}/"] = "db $02"
         
-def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data: dict, rom_flags: RomGlobalFlags | None, asm_code: dict, settings_copy: dict) -> None:
+def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data: dict, rom_flags: RomGlobalFlags | None, asm_code: dict, settings_copy: dict, obj_modifier: ObjectModifier) -> None:
     """
     Removes unnecessary cutscenes and interactions from the ROM data.
     """
     if patch_data["vanilaize_rom"]:
         pass
-    groups: list[list[str | int | list[int]]] = [["group1MapaaObjectData", 0]] if not patch_data["show_ballade_cutscenes"] else []
     if not patch_data["show_ballade_cutscenes"]:
         rooms_for_applyflag40 = [] # for cutscenes with INTERAC_MARINE (and a few others)
         if patch_data["romhack_version"] != "prototype":
@@ -283,7 +277,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
 
                 # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
-                arr = ["arrivalTalk"]
+                arr = ["arrivalTalk", "windCatchUp"]
                 if patch_data["romhack_version"] in ["dev"]:
                     arr.extend(["praise", "dreamComment"])
                 for s in arr: # Same thing with the praise block
@@ -291,38 +285,24 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     bank, offset = praiseAddr.__str__().split(":")
                     asm_code[f"{bank}/{offset}/"] = "jp interactionDelete"
 
-                # Give the user the dream notebook without a cutscene sequence.
+
                 marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
                 bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
-                offsetAsInt = int(offset, 16)
-                if patch_data["romhack_version"] == "1.0_2":
-                    asm_code[f"{bank}/{simple_hex(offsetAsInt + 4, 4)}/"] = (
-                        f"db giveitem,locations.dreamNotebookCheck.id,locations.dreamNotebookCheck.subid"
-                    )
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 11, 4)}/"] = f"db $0" + str(2 if not settings_copy["open_all_islands"] else 0) # Modify the ending to be 2 so that the modified beach script is called.
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 15, 4)}/"] = f"db $aa" # TODO (wWarpDestRoom For the upcoming Starting Islands feature)
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 23, 4)}/"] = f"db $42" # (wWarpDestPos) Same thing here.
-                asm_code[f"{bank}/{simple_hex(offsetAsInt + 31, 4)}/"] = f"db $81" # (wWarpDestGroup) And here.
 
                 if not settings_copy["open_all_islands"]:
-                    groups[0].append([0xe7, 0x05]) # Give the ending script to the starting bird (May change depending on what happens in the future).
 
                     # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
-                    marinEndingBeachAddr = parsed_sym.find("label", "marineEndingScript@beach")[0]
-                    bank, offset = marinEndingBeachAddr.__str__().split(":")
-                    offsetAsInt = int(offset, 16)
                     asm_code[f"{bank}/{offset}/"] = (
+                        "db orroomflag,$40\n"
                         "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
-                        "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2
-                        "db writememory\n"
-                        "dw wBalladeEnding\n"
-                        "db $00\n"
-                        "db enablemenu\n"
-                        "db enableinput\n"
+                        "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2"
                         "db scriptend"
                     )
                 else:
-                    groups.pop() # Prevent the interaction in room 1aa from getting removed.
+                    asm_code[f"{bank}/{offset}/"] = (
+                        "db orroomflag,$40\n" # Still setting roomflag 40 anyway for tracking purposes.
+                        "db scriptend"
+                    )
 
                     # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
                     marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
@@ -350,6 +330,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 )
 
                 if patch_data["romhack_version"] in ["dev"]:
+                    obj_modifier.modify_objects_in_room(0x1aa, [[0xf2, 0xeb, 0x12, 0x08, 0x08]])
                     # D3-D7
 
                     # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
@@ -381,10 +362,8 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 bank, offset = marineHumanScriptAddr.__str__().split(":")
                 asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
 
-        for info in groups:
-            l = parsed_sym.find("label", info[0])
-            if l is not None: # Places set interactions inside a room.
-                rom_data.write_bytes(l[0].address_in_rom() + find_address_for_param_helper(info[1], -1), [0xff] if not value_in_index(info, 2) else info[2])
+    obj_modifier.modify_objects_in_room(0x1aa, [[0xf1, 0x4f, 0x00]], patch_data["show_ballade_cutscenes"], fit_over_asm_code=True, rom=rom_data if patch_data["show_ballade_cutscenes"] else None)
+    set_impa_script(parsed_sym, asm_code)
 
 def set_impa_script(parsed_sym: sym, asm_code: dict):
     setScriptAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse")[0]

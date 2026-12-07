@@ -176,6 +176,7 @@ DEFINES = {
     "jumpalways": "$c4",
     "jumpifmemoryset": "$c7",
     "jumpifmemoryeq": "$cb",
+    "stopifroomflag40set": "$ce",
     "checkcollidedwithlink_onground": "$d0",
     "setcounter1": "$d7",
     "loseitem": "$dc",

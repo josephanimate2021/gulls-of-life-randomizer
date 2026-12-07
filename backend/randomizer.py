@@ -323,22 +323,36 @@ class Randomizer():
 
         if not patch_data["vanilaize_rom"]:
 
-            # Set up the impa refill script.
-            obj_modfier.modify_objects_in_room(0x18a, [[0xf1, 0x4f, 0x00]], True, rom_data)
+            # Setup some free space.
             impaVal00StartAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse@val00")[0]
             impaVal00EndAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition")[0]
             bank_caves[impaVal00StartAddr.bank] = [
                 [impaVal00StartAddr.offset, impaVal00EndAddr.offset],
                 bank_caves[impaVal00StartAddr.bank]
             ]
-            set_impa_script(parsed_sym, asm_code)
 
             # Add miniboss portals to each dungeon because the creator for some reason chose not to include them, making dungeon navigation abit more inconvient than it needs to be.
             if patch_data["romhack_version"] not in ["0.3.1", "0.3", "0.2", "0.1", "prototype"]:
-                miniboss_portal_bytes = [0x7e, 0x00, 0x78, 0x58]
-                miniboss_portal_bytes_shifted = [0x7e, 0x00, 0x78, 0x68]
-                miniboss_death_script = [0x2d, 0x00, 0x78, 0x58]
-                miniboss_death_script_shifted = [0x2d, 0x00, 0x78, 0x68]
+                interactionCode7eAddr = parsed_sym.find("label", "interactionCode7e@dungeonRoomTable")[0]
+                bank, offset = interactionCode7eAddr.__str__().split(":")
+                # Params of the dungeonRoomTable for the miniboss portal interaction:
+                # param 1 is the room number for the miniboss room.
+                # param 2 is the room number for the dungeon entrance.
+                # You cannot include the room's group number inside those parameters. For example, 0x1aa cannot be included, only 0xaa.
+                asm_code[f"{bank}/{offset}/"] = (
+                    "db $00,$00\n" # We don't need maku path.
+                    "db $18,$24\n"
+                    "db $2c,$39\n"
+                    "db $37,$44\n"
+                    "db $b1,$bb\n"
+                    "db $83,$aa\n"
+                    "db $47,$3c\n"
+                    "db $5a,$55"
+                )
+                miniboss_portal_bytes = [0x7e, 0x00, 0x58, 0x78]
+                miniboss_portal_bytes_shifted = [0x7e, 0x00, 0x58, 0x88]
+                miniboss_death_script = [0x20, 0x00, 0x58, 0x78]
+                miniboss_death_script_shifted = [0x20, 0x00, 0x58, 0x88]
                 arr1 = [0xf2]
                 arr1.extend(miniboss_portal_bytes)
                 groups_and_rooms = [
@@ -346,12 +360,25 @@ class Randomizer():
                     [0x418, [arr1]], # d1 miniboss arena
                 ]
                 if patch_data["romhack_version"] in ["1.0_2", "dev"]:
+                    minibossarena_objects = obj_modfier.get_objects_from_room(0x42c, rom_data)
+                    print([
+                        [hex(i) for i in a]
+                        for a in minibossarena_objects
+                    ])
+                    minibossarena_objects.remove(minibossarena_objects[1])
+                    minibossarena_objects[1][2] = 0x01 # For some reason the portal seems to really love the center in this game.
+                    minibossarena_objects.remove(minibossarena_objects[len(minibossarena_objects) - 1])
+                    minibossarena_objects.extend([
+                        [0xf2],
+                        miniboss_portal_bytes_shifted, 
+                        [0x20, 0x02, 0x78, 0x68]])
+                    print([
+                        [hex(i) for i in a]
+                        for a in minibossarena_objects
+                    ])
                     groups_and_rooms.extend([
                         [0x439, [arr1]], # d2 entrance
-                        [0x42c, [
-                            [0xf2, 0x2d, 0x02, 0x78, 0x68],
-                            miniboss_portal_bytes_shifted
-                        ]], # d2 miniboss arena
+                        [0x42c, minibossarena_objects, True], # d2 miniboss arena
                     ])
                 if patch_data["romhack_version"] in ["dev"]:
                     arr2 = arr1.copy()
@@ -375,12 +402,13 @@ class Randomizer():
                         [0x45a, [arr3]], # d7 miniboss arena
                     ])
                 for a in groups_and_rooms:
-                    obj_modfier.modify_objects_in_room(a[0], a[1], True, rom_data)
+                    obj_modfier.modify_objects_in_room(a[0], a[1], not value_in_index(a, 2), rom_data if not value_in_index(a, 2) else None)
 
-        # Remove unneeded stuff.
+        # Remove unneeded stuff (gives us lots of space on a bunch of banks).
         tokayArr: list[str | list[str]] = ["panic", "loadTileset", "loadUniqueGfxHeader", "updateTilesetUniqueGfx",
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
-            ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"]]
+            ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
+            ["runGaleSeedMenu", "runMapMenu"]]
         if patch_data["romhack_version"] != "prototype":
             tokayArr.extend(["getWildTokayObjectDataIndex", "tokayIslandStolenItems"])
 
@@ -408,7 +436,8 @@ class Randomizer():
         ):
             for a in [
                 ["arrivalTalk", "raft"], ["praise", "kissCheck"], 
-                ["dreamComment", "checkSunAndMoon"]
+                ["dreamComment", "checkSunAndMoon"],
+                ["windCatchUp", "raft"]
             ]:
                 arrivalTalkAddr = parsed_sym.find("label", a[0])[0]
                 arrivalTalkAddrEnd = parsed_sym.find("label", a[1])[0]
@@ -420,7 +449,7 @@ class Randomizer():
         # Call all functions for rom patching.
         apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym, bank_caves, asm_code)
         remove_additional_fileselect_options(parsed_sym, asm_code)
-        remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy)
+        remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy, obj_modfier)
         
         if not patch_data["vanilaize_rom"]:
             make_start_quicker(parsed_sym, patch_data, asm_code)
