@@ -5,28 +5,46 @@ from .logic.logic_predicates import *
 locations_data = {
     "Mist Island (Real World): Hardhat Worker": {
         "vanila_item": "Sword",
-        "requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
         "shortName": "mistWorker",
         "not_compatiable_versions": ["prototype"],
+        "region_name": "mist island fishermen",
+        "requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "bit_mask": 0x20
+        "bit_mask": 0x20,
+        "room": 0x1ab
     },
     #"Mist Island (Real World): Shop": { TODO
         #"vanila_item": "Potion",
-        #"requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
         #"shortName": "mistShop",
+        #"region_name": "mist island shop",
+        #"requirements": None,
         #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT
     #},
+    "Mist Island (Real World): Burried Heart": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island burried heartpiece",
+        "requirements": {
+            "all": [
+                ("Shovel", 1)
+            ]
+        },
+        "room": 0x189,
+        "shortName": "buriedHeart",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT
+    },
     "Dark Lighthouse: Chest By Blue Statue": {
         "vanila_item": "Rupees (30)",
         "requirements": None,
         "room": 0x041f,
+        "region_name": "d1 first blue statue chest",
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 1
     },
     "Dark Lighthouse: Chest With Pots And a Zol": {
         "vanila_item": "Small Key (Dark Lighthouse)",
+        "region_name": "d1 chest with zols",
         "requirements": None,
         "compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1"],
         "room": 0x041b,
@@ -38,6 +56,19 @@ locations_data = {
         "requirements": require_kill_normal_enemy(True),
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041e,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "dungeon": 1
+    },
+    "Dark Lighthouse: Lantern Chest": {
+        "vanila_item": "Lantern Of Dreams",
+        "requirements": {
+            "any": [
+                ("conditional", has_first_version()),
+                has_small_keys(1, 1)
+            ]
+        }, # If we don't require one small key here, we will encounter a softlock because the creator chose to place a keydoor in a spot where it's easy to get around it without the need of a small key.
+        "room": 0x0415,
+        "not_compatiable_versions": ["prototype"],
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 1
     },
@@ -54,19 +85,6 @@ locations_data = {
         "requirements": None,
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041C,
-        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "dungeon": 1
-    },
-    "Dark Lighthouse: Lantern Chest": {
-        "vanila_item": "Lantern Of Dreams",
-        "requirements": {
-            "any": [
-                ("conditional", has_first_version()),
-                has_small_keys(1, 1)
-            ]
-        }, # If we don't require one small key here, we will encounter a softlock because the creator chose to place a keydoor in a spot where it's easy to get around it without the need of a small key.
-        "room": 0x0415,
-        "not_compatiable_versions": ["prototype"],
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 1
     },
@@ -123,19 +141,20 @@ locations_data = {
             ]
         },
         "shortName": "d1Boss",
+        "room": 0x413,
         "not_compatiable_versions": ["prototype"],
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "dungeon": 1
     },
     #TODO: Essence check (d1).
-    "Mist Island (Real World): D1 Ending Cutscene": {
-        "vanila_item": "Dream Notebook",
-        "requirements": None,
-        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "shortName": "dreamNotebookCheck",
-        "compatiable_versions": ["1.0_2"],
-        "bit_mask": 0x40
-    },
+    #"Mist Island (Real World): Mist Inn Guy": { TODO: This guy is the one who provides you a check after the end of d1. Implement static item handling first before implementing him.
+        #"vanila_item": "Dream Notebook",
+        #"requirements": None,
+        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        #"shortName": "dreamNotebookCheck",
+        #"compatiable_versions": ["1.0_2"],
+        #"bit_mask": 0x40
+    #},
     #"Jingle Island (Real World): Shop": { TODO
      #  "vanila_item": "Bombs (10)",
       # "requirements": None,
@@ -149,6 +168,25 @@ locations_data = {
         "room": 0x0113,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+    },
+    "Jingle Island (Real World): Hide And Seek": {
+        "vanila_item": "Piece of Heart",
+        "requirements": None,
+        "room": 0x0120,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "twinsMinigame",
+        "compatiable_versions": ["dev"],
+    },
+    "Jingle Island (Real World): Chest Across Pit": {
+        "vanila_item": "Sir Cork",
+        "requirements": {
+            "all": [
+                ("Bombs (10)", 1)
+            ]
+        },
+        "room": 0x05b0,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["1.0_2", "dev"],
     },
     "Toy Chest: Compass Chest": {
         "vanila_item": "Compass (Toy Chest)",
@@ -179,7 +217,12 @@ locations_data = {
         "requirements": {
             "all": [
                 has_small_keys(2, 1),
-                ("Bombs (10)", 1)
+                {
+                    "any": [
+                        ("Bombs (10)", 1),
+                        ("Roc's Cape", 1)
+                    ]
+                }
             ]
         },
         "dungeon": 2,
@@ -216,6 +259,7 @@ locations_data = {
                 has_boss_key(2)
             ]
         },
+        "room": 0x62b,
         "shortName": "d2Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "dungeon": 2,
@@ -229,21 +273,27 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
     },
-    #"Lagoon Island (Real World): Bottle Check": { TODO
-        #"vanila_item": "Letter In a Bottle",
-        #"requirements": None,
-        #"room": 0x0115,
-        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        #"compatiable_versions": ["dev"],
-    #},
+    "Lagoon Island (Real World): Letter In Bottle": {
+        "vanila_item": "Letter In A Bottle",
+        "requirements": {
+            "any": [
+                ("Zora's Flippers", 1),
+                ("Lantern Of Dreams", 1) # For now I will be placing this here. I am pretty sure the creator was supposed to make another way to dream on Lagoon Island???
+            ]
+        },
+        "room": 0x115,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "letterInBottle",
+        "compatiable_versions": ["dev"],
+    },
     "Lagoon Island (Real World): Trade In Bottle": {
         "vanila_item": "Zora's Flippers",
         "requirements": {
             "all": [
-                #("Letter In a Bottle", 1)
-                ("conditional", True)
+                ("Letter In A Bottle", 1)
             ]
         },
+        "room": 0x323,
         "bit_mask": 0x40,
         "shortName": "bottleTrade",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
@@ -253,8 +303,7 @@ locations_data = {
         "vanila_item": "Dungeon Map (Murmuring Reef)",
         "requirements": {
             "all": [
-                ("Zora's Flippers", 1),
-                ("Lantern Of Dreams", 1)
+                ("Zora's Flippers", 1)
             ]
         },
         "room": 0x0540,
@@ -316,31 +365,53 @@ locations_data = {
                 has_boss_key(3)
             ]
         },
+        "room": 0x536,
         "shortName": "d3Boss",
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
     },
-    "Jingle Island (Real World): Chest Across Pit": {
-        "vanila_item": "Sir Cork",
+    # Keeping the diving game to require the 3rd verse from a dungeon (mostly to ensure the flippers and mermaid suit are obtained. No Logic dosen't account for this.).
+    "Lagoon Island (Real World): Diving Game (2m)": {
+        "vanila_item": "Rupees (20)",
         "requirements": {
             "all": [
-                ("Bombs (10)", 1)
+                ("Mermaid Suit", 1)
             ]
         },
-        "room": 0x05b0,
-        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
-    },
-    "Mist Island (Real World): Burried Heart": {
-        "vanila_item": "Piece of Heart",
-        "requirements": {
-            "all": [
-                ("Shovel", 1)
-            ]
-        },
-        "shortName": "buriedHeart",
+        "room": 0x7d1,
+        "shortName": "divingGameGift1",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
-        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT
+    },
+    "Lagoon Island (Real World): Diving Game (3m)": {
+        "vanila_item": "Piece of Heart",
+        "requirements": None,
+        "room": 0x7d2,
+        "shortName": "divingGameGift2",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+    },
+    "Lagoon Island (Real World): Diving Game (4m)": {
+        "vanila_item": "Rupees (30)",
+        "requirements": None,
+        "room": 0x7d3,
+        "shortName": "divingGameGift3",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+    },
+    "Lagoon Island (Real World): Diving Game (7m)": {
+        "vanila_item": "Master Sword",
+        "requirements": None,
+        "room": 0x7d6,
+        "shortName": "divingGameGift4",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
     },
 }
+
+for loc in locations_data:
+    if "flag_byte" not in locations_data[loc]:
+        group = locations_data[loc]["room"] >> 8
+        room = locations_data[loc]["room"] & 0xff
+        locations_data[loc]["flag_byte"] = (0xc700 if group < 2 else 0xc500 if group < 6 else 0xc300) + room

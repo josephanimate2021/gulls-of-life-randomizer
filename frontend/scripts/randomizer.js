@@ -4,6 +4,7 @@ class Randomizer {
         this.rando_status_elem = document.getElementById("rando_status_text")
         this.loadingROM = false
         this.pyCode = null;
+        this.pyoideLoadAttemptLimit = 1
         this.rando_settings = {
             locations: {}
         }
@@ -31,6 +32,10 @@ class Randomizer {
             script.type = 'text/javascript';
             document.head.appendChild(script);
         }
+        this.randoFiles = []
+        if (document.body.getAttribute("data-gen-apworld")) this.loadSettings(true).then(() => {
+            this.rando_status_elem.innerText = ""
+        })
     }
     parseQuery() {
         this.query = {}
@@ -39,11 +44,166 @@ class Randomizer {
         }
         console.log(this.query)
     }
+    recursiveLoadPyoide(c = 0) {
+        return new Promise((res, rej) => {
+            loadPyodide().then(res).catch(async e => {
+                if (c == this.pyoideLoadAttemptLimit) rej(e)
+                res(await this.recursiveLoadPyoide(c + 1));
+            })
+        });
+    }
     async initPresets() {
         if (!localStorage.rando_presets) localStorage.setItem("rando_presets", JSON.stringify({}));
         this.local_randoPresets = JSON.parse(localStorage.rando_presets)
         this.rando_presets = Object.assign(JSON.parse(await (await fetch("rando_presets.json")).text()), this.local_randoPresets)
         return 67
+    }
+    async mount_import_files(code, og_file_location = "", imported_files = []) {
+        const lines = code.split("\n")
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (line.startsWith("from") && line.includes(" import")) {
+                const path = line.split("from ")[1].split(" import")[0].split(".")
+                let file_location = "backend";
+                const blank_paths = path.filter(i => i == "")
+                if (blank_paths.length > 0) file_location += `/${og_file_location}`
+                if (blank_paths.length > 1) {
+                    file_location += "/"
+                    let c = 0
+                    for (const _ of blank_paths) {
+                        if (c == 2) file_location += "/", c = -1;
+                        else file_location += "."
+                        c++
+                    }
+                }
+                const file = path.join("/") + ".py"
+                if (blank_paths.length == 0) file_location += "/"
+                file_location += file;
+                const array = []
+                const split_filelocations = file_location.split("/")
+                for (let i = 0; i < split_filelocations.length; i++) {
+                    const loc = split_filelocations[i]
+                    if (loc != "") array.push(loc);
+                    if (loc.startsWith("..")) {
+                        array.splice(i, 1)
+                        for (let x = loc.length; x > 0; x--) array.splice(i - (loc.length - 1), 1)
+                    }
+                }
+                file_location = array.join("/")
+                console.log(file_location)
+                if (imported_files.includes(file_location)) {
+                    lines[i] = ""
+                    continue
+                }
+                const fetchStats = await fetch(file_location)
+                if (fetchStats.status == 200 || fetchStats.status == 304) {
+                    imported_files.push(file_location)
+                    const file_path = file_location.split("/")
+                    file_path.splice(0, 1)
+                    file_path.pop()
+                    lines[i] = `\n${await this.mount_import_files(await fetchStats.text(), file_path.join("/"), imported_files)}\n`
+                }
+            } else if (line.startsWith("import ")) {
+                if (imported_files.includes(line.trim())) {
+                    lines[i] = ""
+                    continue
+                }
+                imported_files.push(line.trim())
+                let l = line.split("import ")[1].trim()
+                if (l.includes(" as")) l = l.split(" as")[0]
+                const fetchStats = await fetch(`backend/${og_file_location}/${l}.py`)
+                if (fetchStats.status == 200 || fetchStats.status == 304) pyodide.FS.writeFile(`/home/pyodide/${l}.py`, await fetchStats.text())
+            }
+        }
+        return lines.join("\n")
+    }
+    
+    loadSettings(is_multiworld = false) {
+        return new Promise(async res => {
+            this[(is_multiworld ? "rando_status" : "rom_stats") + "_elem"].textContent = SBT("Chargement des paramètres du générateur aléatoire...", "Loading randomizer settings...");
+            this.pyodide ||= await this.recursiveLoadPyoide()
+            const code = await this.mount_import_files(await(await fetch("backend/rando_settings.py")).text())
+            this.lang_index = document.getElementById('lang').textContent.endsWith("FR") ? 1 : 0;
+            const settings = JSON.parse(await this.pyodide.runPythonAsync(code + `\nstringify_settings(${this.lang_index})`))
+            const settings_elem = document.getElementById("rando_settings");
+            for (const c in settings) {
+                if (is_multiworld && !settings[c]["romhack_version"]) continue
+                settings_elem.insertAdjacentHTML("beforeend", "<br>")
+                const center = document.createElement("center")
+                const cat_elem = document.createElement("h3");
+                cat_elem.textContent = c
+                center.appendChild(cat_elem)
+                settings_elem.appendChild(center)
+                for (const o in settings[c]) {
+                    if (is_multiworld && o != "romhack_version") continue
+                    let input_first = false
+                    const label_elem = document.createElement("label")
+                    let input_elem = document.createElement("input")
+                    if (settings[c][o].options) {
+                        settings_elem.insertAdjacentHTML("beforeend", "<br>")
+                        input_elem = document.createElement("select")
+                        for (const c2 in settings[c][o].options) {
+                            if (typeof settings[c][o].options[c2] == "object" && !Array.isArray(settings[c][o].options[c2])) {
+                                const optgroup = document.createElement("optgroup")
+                                optgroup.label = c2
+                                for (const p in settings[c][o].options[c2]) appendOption(optgroup, settings[c][o].options[c2], p)
+                                input_elem.appendChild(optgroup)
+                            } else appendOption(input_elem, { [c2]: settings[c][o].options[c2] }, c2)
+                            function appendOption(elem, info, p) {
+                                const option_elem = document.createElement("option")
+                                option_elem.value = p
+                                if (settings[c][o].default == p) option_elem.setAttribute("selected", "")
+                                option_elem.textContent = Array.isArray(info[p]) ? SBT(info[p][0], info[p][1]) : info[p]
+                                elem.appendChild(option_elem)
+                            }
+                        }
+                    } else switch (typeof settings[c][o].default) {
+                        case "number": {
+                            if (settings[c][o].min) input_elem.min = settings[c][o].min
+                            if (settings[c][o].max) input_elem.max = settings[c][o].max
+                            input_elem.setAttribute("type", "number")
+                        } case "string": {
+                            input_elem.setAttribute("required", "")
+                            if (typeof settings[c][o].default != "number") input_elem.setAttribute("type", "text")
+                            input_elem.defaultValue = settings[c][o].default
+                            break
+                        } case "boolean": {
+                            input_elem.type = "checkbox"
+                            input_first = true
+                            input_elem.defaultChecked = settings[c][o].default
+                            break;
+                        }
+                    }
+                    if (
+                        settings[c][o].compatiable_romhack_builds
+                    ) input_elem.setAttribute("data-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].compatiable_romhack_builds)))
+                    if (
+                        settings[c][o].not_compatiable_romhack_builds
+                    ) input_elem.setAttribute("data-not-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].not_compatiable_romhack_builds)))
+                    input_elem.setAttribute("onchange", "rando.changeSettingsSeed()")
+                    input_elem.id = o
+                    input_elem.title = SBT(settings[c][o].description[0], settings[c][o].description[1])
+                    if (settings[c][o].disabled) input_elem.disabled = true, this.always_disabled_settings.push(o)
+                    label_elem.setAttribute("for", o)
+                    label_elem.title = input_elem.title
+                    const en_label = o.split("_").map(a => {
+                        const rest = a.substring(1)
+                        return a.split(rest)[0].toUpperCase() + rest
+                    }).join(" ")
+                    for (let i = 0; i < 2; i++) {
+                        if (input_first) settings_elem.insertAdjacentHTML("beforeend", `${i == 1 ? ":" : ""} ${input_elem.outerHTML}`);
+                        else label_elem.textContent = " " + SBT(settings[c][o].fr || en_label, en_label), settings_elem.appendChild(label_elem)
+                        input_first = !input_first
+                    }
+                }
+                settings_elem.insertAdjacentHTML("beforeend", "<br>")
+            }
+            document.getElementById("rando_settings_change_screen").style.display = "block"
+            res()
+        })
+    }
+    generateApworld() {
+        this.rando_status_elem.innerText = "The mulitworld feature is currently not implemented yet."
     }
     async romFileSelect() {
         if (this.loadingROM) return;
@@ -56,74 +216,15 @@ class Randomizer {
             this.loadingROM = true;
             this.rom_stats_elem.textContent = SBT("Chargement de la ROM...", "Loading ROM...");
             this.romFile = new BinFile(file, async (binFile) => {
-                const pyodide = await loadPyodide().catch(e => {
+                const pyodide = await this.recursiveLoadPyoide().catch(e => {
                     console.error(e);
                     this.loadingROM = false;
                     this.rom_stats_elem.textContent = SBT("Échec du chargement de la ROM. Pyodide n'a pas pu être chargé pour une raison inconnue. Veuillez vérifier votre code.", "Loading ROM failed. Pyodide could not be loaded for some reason. please check your code.");
                 });
                 if (!this.loadingROM) return;
-                async function mount_import_files(code, og_file_location = "", imported_files = []) {
-                    const lines = code.split("\n")
-                    for (let i = 0; i < lines.length; i++) {
-                        const line = lines[i];
-                        if (line.startsWith("from") && line.includes(" import")) {
-                            const path = line.split("from ")[1].split(" import")[0].split(".")
-                            let file_location = "backend";
-                            const blank_paths = path.filter(i => i == "")
-                            if (blank_paths.length > 0) file_location += `/${og_file_location}`
-                            if (blank_paths.length > 1) {
-                                file_location += "/"
-                                let c = 0
-                                for (const _ of blank_paths) {
-                                    if (c == 2) file_location += "/", c = -1;
-                                    else file_location += "."
-                                    c++
-                                }
-                            }
-                            const file = path.join("/") + ".py"
-                            if (blank_paths.length == 0) file_location += "/"
-                            file_location += file;
-                            const array = []
-                            const split_filelocations = file_location.split("/")
-                            for (let i = 0; i < split_filelocations.length; i++) {
-                                const loc = split_filelocations[i]
-                                if (loc != "") array.push(loc);
-                                if (loc.startsWith("..")) {
-                                    array.splice(i, 1)
-                                    for (let x = loc.length; x > 0; x--) array.splice(i - (loc.length - 1), 1)
-                                }
-                            }
-                            file_location = array.join("/")
-                            console.log(file_location)
-                            if (imported_files.includes(file_location)) {
-                                lines[i] = ""
-                                continue
-                            }
-                            const fetchStats = await fetch(file_location)
-                            if (fetchStats.status == 200 || fetchStats.status == 304) {
-                                imported_files.push(file_location)
-                                const file_path = file_location.split("/")
-                                file_path.splice(0, 1)
-                                file_path.pop()
-                                lines[i] = `\n${await mount_import_files(await fetchStats.text(), file_path.join("/"), imported_files)}\n`
-                            }
-                        } else if (line.startsWith("import ")) {
-                            if (imported_files.includes(line.trim())) {
-                                lines[i] = ""
-                                continue
-                            }
-                            imported_files.push(line.trim())
-                            let l = line.split("import ")[1].trim()
-                            if (l.includes(" as")) l = l.split(" as")[0]
-                            const fetchStats = await fetch(`backend/${og_file_location}/${l}.py`)
-                            if (fetchStats.status == 200 || fetchStats.status == 304) pyodide.FS.writeFile(`/home/pyodide/${l}.py`, await fetchStats.text())
-                        }
-                    }
-                    return lines.join("\n")
-                }
                 if (!this.pyCode) {
                     this.rom_stats_elem.textContent = SBT("Chargement de randomizer.py...", "Loading randomizer.py...");
-                    this.pyCode = await mount_import_files(await (await fetch("backend/randomizer.py")).text());
+                    this.pyCode = await this.mount_import_files(await (await fetch("backend/randomizer.py")).text());
                 }
                 console.log(this.pyCode)
                 this.pyodide = pyodide
@@ -132,81 +233,7 @@ class Randomizer {
                 this.pyodide.FS.writeFile("ages.gbc", binFile._u8array);
                 this.pyodide.runPythonAsync(this.pyCode + "\nrando.validate_rom()").then(async (isValid) => {
                     if (isValid) {
-                        this.rom_stats_elem.textContent = SBT("Chargement des paramètres du générateur aléatoire...", "Loading randomizer settings...");
-                        const code = await mount_import_files(await (await fetch("backend/rando_settings.py")).text())
-                        this.lang_index = document.getElementById('lang').textContent.endsWith("FR") ? 1 : 0;
-                        const settings = JSON.parse(await this.pyodide.runPythonAsync(code + `\nstringify_settings(${this.lang_index})`))
-                        const settings_elem = document.getElementById("rando_settings");
-                        for (const c in settings) {
-                            settings_elem.insertAdjacentHTML("beforeend", "<br>")
-                            const center = document.createElement("center")
-                            const cat_elem = document.createElement("h3");
-                            cat_elem.textContent = c
-                            center.appendChild(cat_elem)
-                            settings_elem.appendChild(center)
-                            for (const o in settings[c]) {
-                                let input_first = false
-                                const label_elem = document.createElement("label")
-                                let input_elem = document.createElement("input")
-                                if (settings[c][o].options) {
-                                    settings_elem.insertAdjacentHTML("beforeend", "<br>")
-                                    input_elem = document.createElement("select")
-                                    for (const c2 in settings[c][o].options) {
-                                        if (typeof settings[c][o].options[c2] == "object" && !Array.isArray(settings[c][o].options[c2])) {
-                                            const optgroup = document.createElement("optgroup")
-                                            optgroup.label = c2
-                                            for (const p in settings[c][o].options[c2]) appendOption(optgroup, settings[c][o].options[c2], p)
-                                            input_elem.appendChild(optgroup)
-                                        } else appendOption(input_elem, {[c2]: settings[c][o].options[c2]}, c2)
-                                        function appendOption(elem, info, p) {
-                                            const option_elem = document.createElement("option")
-                                            option_elem.value = p
-                                            if (settings[c][o].default == p) option_elem.setAttribute("selected", "")
-                                            option_elem.textContent = Array.isArray(info[p]) ? SBT(info[p][0], info[p][1]) : info[p]
-                                            elem.appendChild(option_elem)
-                                        }
-                                    }
-                                } else switch (typeof settings[c][o].default) {
-                                    case "number": {
-                                        if (settings[c][o].min) input_elem.min = settings[c][o].min
-                                        if (settings[c][o].max) input_elem.max = settings[c][o].max
-                                        input_elem.setAttribute("type", "number")
-                                    } case "string": {
-                                        input_elem.setAttribute("required", "")
-                                        if (typeof settings[c][o].default != "number") input_elem.setAttribute("type", "text")
-                                        input_elem.defaultValue = settings[c][o].default
-                                        break
-                                    } case "boolean": {
-                                        input_elem.type = "checkbox"
-                                        input_first = true
-                                        input_elem.defaultChecked = settings[c][o].default
-                                        break;
-                                    }
-                                }
-                                if (
-                                    settings[c][o].compatiable_romhack_builds
-                                ) input_elem.setAttribute("data-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].compatiable_romhack_builds)))
-                                if (
-                                    settings[c][o].not_compatiable_romhack_builds
-                                ) input_elem.setAttribute("data-not-compatiable-romhack-builds", btoa(JSON.stringify(settings[c][o].not_compatiable_romhack_builds)))
-                                input_elem.setAttribute("onchange", "rando.changeSettingsSeed()")
-                                input_elem.id = o
-                                input_elem.title = SBT(settings[c][o].description[0], settings[c][o].description[1])
-                                if (settings[c][o].disabled) input_elem.disabled = true, this.always_disabled_settings.push(o)
-                                label_elem.setAttribute("for", o)
-                                label_elem.title = input_elem.title
-                                const en_label = o.split("_").map(a => {
-                                    const rest = a.substring(1)
-                                    return a.split(rest)[0].toUpperCase() + rest
-                                }).join(" ")
-                                for (let i = 0; i < 2; i++) {
-                                    if (input_first) settings_elem.insertAdjacentHTML("beforeend", `${i == 1 ? ":" : ""} ${input_elem.outerHTML}`);
-                                    else label_elem.textContent = " " + SBT(settings[c][o].fr || en_label, en_label), settings_elem.appendChild(label_elem)
-                                    input_first = !input_first
-                                }
-                            }
-                            settings_elem.insertAdjacentHTML("beforeend", "<br>")
-                        }
+                        await this.loadSettings()
                         this.changeSettingsSeed(true)
                         this.rando_presets.default = {
                             settings: Object.assign({}, this.rando_settings),
@@ -216,7 +243,6 @@ class Randomizer {
                         }
                         this.loadPresets()
                         document.getElementById("rom_selection_screen").remove()
-                        document.getElementById("rando_settings_change_screen").style.display = "block"
                     } else {
                         this.rom_stats_elem.textContent = (SBT("ROM invalide. Veuillez fournir une ROM Oracle of Ages (US) valide.", "Invalid ROM. Please provide a valid Oracle of Ages (US) ROM."));
                     }
@@ -382,7 +408,7 @@ class Randomizer {
     }
     deleteAllPresets() {
         if (confirm(SBT(
-            "Êtes-vous sûr de vouloir supprimer tous vos préréglages ? Une fois cette opération effectuée, vous ne pourrez plus revenir en arrière !", 
+            "Êtes-vous sûr de vouloir supprimer tous vos préréglages ? Une fois cette opération effectuée, vous ne pourrez plus revenir en arrière !",
             `Are you sure that you want to delete all of your presets? There is no going back if you do this!`
         ))) {
             localStorage.clear()
@@ -403,7 +429,7 @@ class Randomizer {
             if (elem.id == "romhack_version") {
                 if (this.rando_settings[elem.id] != elem.value) this.rando_settings.locations = {}
             } else if (
-                (elem.hasAttribute("data-not-compatiable-romhack-builds") || elem.hasAttribute("data-compatiable-romhack-builds")) 
+                (elem.hasAttribute("data-not-compatiable-romhack-builds") || elem.hasAttribute("data-compatiable-romhack-builds"))
                 && !this.always_disabled_settings.includes(elem.id)
             ) {
                 let ver_compatiable = false
@@ -461,6 +487,10 @@ class Randomizer {
             JSON.stringify(this.rando_presets[document.getElementById("rando_presets").value].settings)
         ) ? "none" : "block"
     }
+    async randoWriteFile(filepath, data) {
+        this.randoFiles.push(filepath)
+        this.pyodide.FS.writeFile(filepath, data)
+    }
     async generateSeed() {
         if (this.loadingROM) return;
         document.getElementById("rando_options").style.display = "none";
@@ -479,7 +509,8 @@ class Randomizer {
         ].join(" "))) : true);
         if (this.loadingROM) {
             this.rando_status_elem.textContent = SBT("Changement d'emplacement...", "Shuffling Locations...")
-            this.pyodide.runPythonAsync(this.pyCode + `\nrando.generate_seed('${btoa(JSON.stringify(this.rando_settings))}')`).then(async () => {
+            this.randoWriteFile("rando_settings.json", JSON.stringify(this.rando_settings))
+            this.pyodide.runPythonAsync(this.pyCode + `\nrando.generate_seed()`).then(async () => {
                 this.rando_status_elem.textContent = SBT("Modification de la ROM...", "Patching ROM...")
                 for (const ext of ["bps", "sym", "txt", "json"]) {
                     if (!this.loadingROM) {
@@ -494,7 +525,7 @@ class Randomizer {
                             patchFile.fileName = "ages.bps";
                             const patch = RomPatcher.parsePatchFile(patchFile);
                             if (patch) try {
-                                this.pyodide.FS.writeFile("/home/pyodide/romhack.gbc", RomPatcher.applyPatch(this.romFile, patch, {})._u8array);
+                                this.randoWriteFile("/home/pyodide/romhack.gbc", RomPatcher.applyPatch(this.romFile, patch, {})._u8array);
                             } catch (e) {
                                 console.error(e.message);
                                 this.rando_status_elem.textContent = SBT("Échec de l'application du patch. Veuillez vérifier la console pour plus de détails.", "Failed to apply patch. Please check the console for more details.");
@@ -510,14 +541,14 @@ class Randomizer {
                             if (this.rando_settings.vanilaize_rom) continue
                             const bgp = "/home/pyodide/bugfixes";
                             const fixes = await fetchStats.text()
-                            this.pyodide.FS.writeFile("/home/pyodide/romhack_bugfixes.txt", fixes);
+                            this.randoWriteFile("/home/pyodide/romhack_bugfixes.txt", fixes);
                             this.pyodide.FS.mkdir(bgp)
                             for (const line of fixes.split("\n")) {
                                 if (line.trim() == "") continue;
-                                this.pyodide.FS.writeFile(`${bgp}/${line.trim()}`, await (await fetch(romhack_builds_base + `/bugfixes/${line.trim()}`)).bytes())
+                                this.randoWriteFile(`${bgp}/${line.trim()}`, await (await fetch(romhack_builds_base + `/bugfixes/${line.trim()}`)).bytes())
                             }
                         }
-                        else this.pyodide.FS.writeFile(`/home/pyodide/romhack.${ext}`, await fetchStats.text());
+                        else this.randoWriteFile(`/home/pyodide/romhack.${ext}`, await fetchStats.text());
                     }
                 }
                 if (this.loadingROM) this.pyodide.runPythonAsync(this.pyCode + `\nrando.patch_rom(${this.lang_index})`).then(i => {
@@ -532,6 +563,8 @@ class Randomizer {
                         const patch = RomPatcher.createPatch(this.romFile, romhackFile, "bps", {})
                         document.getElementById("randoRomDownload").setAttribute("href", `data:application/octet-stream;base64,${romhackFile._u8array.toBase64()}`);
                         document.getElementById("patchFileDownload").setAttribute("href", `data:application/octet-stream;base64,${patch.export('my_patch')._u8array.toBase64()}`);
+                        for (const fd in this.randoFiles) this.pyodide.FS.unlink(fd);
+                        this.randoFiles = []
                         document.getElementById('rando_options').style.display = 'block'
                     }
                 }).catch((error) => {
@@ -567,10 +600,10 @@ class Randomizer {
             for (const location in locations_data) {
                 if (
                     (
-                        locations_data[location]?.not_compatiable_versions 
+                        locations_data[location]?.not_compatiable_versions
                         && locations_data[location].not_compatiable_versions.includes(this.rando_settings.romhack_version)
                     ) || (
-                        locations_data[location]?.compatiable_versions 
+                        locations_data[location]?.compatiable_versions
                         && !locations_data[location].compatiable_versions.includes(this.rando_settings.romhack_version)
                     )
                 ) continue
@@ -581,7 +614,7 @@ class Randomizer {
         else {
             const new_locations = {}
             for (const location in this.plando_locations) {
-                new_locations[location] = {"vanila_item": this.plando_locations[location]}
+                new_locations[location] = { "vanila_item": this.plando_locations[location] }
             }
             this.plando_locations = new_locations
         }
@@ -625,7 +658,7 @@ class Randomizer {
         const i = setInterval(() => {
             if (!this.loadingROM) {
                 clearInterval(i)
-                alert(SBT('Les emplacements Plando ont été effacés avec succès !', 'Plando Locations were cleared successfully!')) 
+                alert(SBT('Les emplacements Plando ont été effacés avec succès !', 'Plando Locations were cleared successfully!'))
             }
         })
     }

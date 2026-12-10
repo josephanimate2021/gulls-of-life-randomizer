@@ -22,8 +22,11 @@
         <nav>
             <div class="wrap">
                 <a class="brand" href="#">Gulls of Life</a>
-                <div class="right"><a class="gh" href="https://github.com/josephanimate2021/gulls-of-life-randomizer">GitHub</a><button
-                        id="lang" type="button" title="Français / English">🇬🇧 EN</button></div>
+                <div class="right">
+                    <a class="gh" href="https://github.com/josephanimate2021/gulls-of-life-randomizer">GitHub</a>
+                    <button id="lang" type="button" title="Français / English">🇬🇧 EN</button>
+                    <!--<a class="gh" href="multiworld.html" data-en="Gulls Of Life Archipelago Randomizer">Générateur aléatoire « Gulls Of Life Archipelago »</a>-->
+                </div>
             </div>
         </nav>
 
@@ -118,13 +121,17 @@
                         <li data-en="◆ New experience each seed">◆ Une nouvelle expérience à chaque graine</li>
                     </ul>
                     <figure class="gbc hero">
-                        <div class="screen"><img src="docs/shots/v10_1.png"
+                        <div class="screen"><img src="img/titlescreen.png"
                                 alt="Écran titre de The Legend of Zelda: Gulls of Life, une mouette posée sur le logo"
                                 data-en-alt="The Legend of Zelda: Gulls of Life Randomizer title screen, a seagull perched on the logo"
                                 style="cursor:zoom-in"></div>
                         <figcaption><span class="led"></span><span data-en="Title screen">Écran titre</span></figcaption>
                     </figure>
-                    <div class="say" id="hello"><span class="who" data-en="So, what are you waiting for?">Alors, qu'est-ce que tu attends ?</span><br><span id="helloText"></span></div>
+                    <div class="say" id="hello">
+                        <span class="who" data-en="So, what are you waiting for?">Alors, qu'est-ce que tu attends ?</span>
+                        <br>
+                        <span id="helloText" data-text-en="Hit the button below to get started!" data-text-fr="Cliquez sur le bouton ci-dessous pour commencer !"></span>
+                    </div>
                     <a class="play" href="javascript:;" onclick="rando.romFileSelect(this)"
                         data-en="▶ Upload Oracle of Ages (US) ROM">
                         ▶ Téléverser la ROM d'Oracle of Ages (version américaine)<small id="rando_version">v0.0.0</small>

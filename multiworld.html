@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zelda · Gulls of Life Archipelago Randomizer</title>
+    <script src="frontend/scripts/lang.js"></script>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.23.0/full/pyodide.js"></script>
+    <meta name="description"
+        content="The Legend of Zelda: Gulls of Life Randomizer is a fan-made project that takes all of the locations of the original Gulls of Life game and randomizes them, creating a new and exciting experience for players. With Archipelago though, you may take this game, as long as many others of your choosing, and randomize them all into one large world that you or other people can play in.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap"
+        rel="stylesheet">
+    <link href="frontend/styles/app.css" rel="stylesheet">
+</head>
+
+<body data-gen-apworld="true">
+    <div class="sky">
+        <nav>
+            <div class="wrap">
+                <a class="brand" href="#">Gulls of Life</a>
+                <div class="right">
+                    <a class="gh" href="https://github.com/josephanimate2021/gulls-of-life-randomizer">GitHub</a>
+                    <button id="lang" type="button" title="Français / English">🇬🇧 EN</button>
+                    <a class="gh" href="./" data-en="Gulls Of Life Randomizer">Générateur aléatoire « Gulls Of Life
+                        »</a>
+                </div>
+            </div>
+        </nav>
+
+        <header id="prerando">
+            <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+            <div class="gull" aria-hidden="true">
+                <svg viewBox="0 0 16 10" shape-rendering="crispEdges">
+                    <g class="wing">
+                        <rect x="1" y="2" width="5" height="1" fill="#fff" />
+                        <rect x="2" y="1" width="3" height="1" fill="#fff" />
+                        <rect x="10" y="2" width="5" height="1" fill="#fff" />
+                        <rect x="11" y="1" width="3" height="1" fill="#fff" />
+                    </g>
+                    <rect x="5" y="3" width="6" height="3" fill="#fff" />
+                    <rect x="6" y="6" width="4" height="1" fill="#d9d9e8" />
+                    <rect x="11" y="3" width="2" height="2" fill="#fff" />
+                    <rect x="13" y="4" width="2" height="1" fill="#f7a531" />
+                    <rect x="12" y="3" width="1" height="1" fill="#1d1a2b" />
+                    <rect x="10" y="2" width="1" height="1" fill="#e8283c" />
+                </svg>
+            </div>
+            <div class="wrap">
+                <div class="kicker">The Legend of Zelda</div>
+                <h1>Gulls of Life<br>
+                    <img src="img/ap-logo.png" alt="Archipelago">
+                    <em data-en="Randomizer">Générateur Aléatoire</em>
+                </h1>
+                <p class="ballad"
+                    data-en="A fan-made project that takes all of the locations of the Gulls of Life romhack and shuffles them around, creating an entirely new experience each time! With Archipelago, you can randomize this game, along with many others of your choosing, and play them all together as one entire world!">
+                    Un projet créé par des fans qui reprend tous les lieux du romhack « Gulls of Life » et les
+                    réorganise aléatoirement, offrant ainsi une expérience totalement nouvelle à chaque partie ! Avec «
+                    Archipelago », vous pouvez générer aléatoirement ce jeu, ainsi que de nombreux autres de votre
+                    choix, et y jouer tous ensemble comme s'il s'agissait d'un seul et même monde !
+                </p>
+                <ul class="tags">
+                    <li data-en="★ Original game features">★ Fonctionnalités du jeu original</li>
+                    <li data-en="◆ New experience each seed">◆ Une nouvelle expérience à chaque graine</li>
+                </ul>
+                <figure class="gbc hero">
+                    <div class="screen"><img src="img/titlescreen.png"
+                            alt="Écran titre de The Legend of Zelda: Gulls of Life, une mouette posée sur le logo"
+                            data-en-alt="The Legend of Zelda: Gulls of Life Randomizer title screen, a seagull perched on the logo"
+                            style="cursor:zoom-in"></div>
+                    <figcaption><span class="led"></span><span data-en="Title screen">Écran titre</span></figcaption>
+                </figure>
+                <div class="say" id="hello">
+                    <span class="who" data-en="So, what are you waiting for?">Alors, qu'est-ce que tu attends ?</span>
+                    <br>
+                    <span id="helloText"
+                        data-text-en="Configure the settings, then press the &lt;b&gt;Generate Archipelago Apworld&lt;/b&gt; Button below and see what happens."
+                        data-text-fr="Configurez les paramètres, puis cliquez sur le bouton &lt;b&gt;Générer Apworld&lt;/b&gt; ci-dessous et voyez ce qui se passe"></span>
+                </div>
+                <h2 data-en="Multiworld Settings">Paramètres de Mutiworld</h2>
+                <div class="hearts" aria-hidden="true" id="rando_status_text"></div>
+                <form id="rando_settings_change_screen" onsubmit="rando.generateApworld()" action="javascript:;" style="display: none;">
+                    <div id="rando_settings"></div>
+                    <button type="submit" class="play" data-en="▶ Generate Archipelago Apworld">▶ Générer un Archipelago
+                        Apworld</button>
+                </form>
+            </div>
+            <div class="sun" aria-hidden="true"></div>
+        </header>
+    </div>
+    <main id="postrando" style="display: none">
+
+        <section id="jouer">
+            <div class="wrap two" style="align-items:start">
+                <div>
+                    <h2><small
+                            data-en="&lt;a href=&quot;javascript:;&quot; onclick=&quot;rando.showRandoScreen()&quot;&gt;Back To Generation Screen&lt;/a&gt;">
+                            <a href="javascript:;" onclick="rando.showRandoScreen()">Retour à l'écran « Génération »</a>
+                        </small><span
+                            data-en="Congratulations! your APWorld has successfully been created!">Félicitations! Votre
+                            compte APWorld a bien été créé!</span>
+                    </h2>
+                    <p
+                        data-en="Before using this apworld, be sure to download the latest version of Archipelago from &lt;a href=&quot;https://github.com/ArchipelagoMW/Archipelago/releases&quot;&gt;here&lt;/a&gt; first, otherwise you will not be able to use this apworld.">
+                        Avant d'utiliser cet apworld, veillez à télécharger au préalable la dernière version
+                        d'Archipelago à partir de <a
+                            href="https://github.com/ArchipelagoMW/Archipelago/releases">ici</a>, sinon vous ne pourrez
+                        pas utiliser cet apworld.
+                    </p>
+                    <p
+                        data-en="&lt;b&gt;English or French&lt;/b&gt;, menus included: you choose when you wake up on the beach, and the save remembers it (only the very first start is in English).">
+                        En <b>français ou en anglais</b>, menus compris : on choisit en se réveillant sur la plage, et
+                        la sauvegarde
+                        s'en souvient (seul le tout premier démarrage est en anglais).</p>
+                    <img class="shot" src="docs/shots/v02_2.png" alt="Choix de la langue : Français ou English"
+                        data-en-alt="Language choice: French or English" loading="lazy">
+                </div>
+                <div class="card">
+                    <a class="play" id="apworldDownload"
+                        data-en="▶ Download the Archipelago APWorld&lt;small&gt;gulls_of_life.apworld&lt;/small&gt;"
+                        download="gulls_of_life.apworld">▶
+                        Télécharger la ROM aléatoire<small>gulls_of_life.apworld</small></a>
+                    <ul class="keys">
+                        <!-- These are button combinations that are either new to the game or should knows for the randomizer. All other button combinations from ages are still present. -->
+                        <li><b data-en="(Select or Start) + B + A">(Select ou Start) + B + A</b><span
+                                data-en="warps you back to your starting position">vous ramène à votre position de
+                                départ</span></li>
+                        <li><b data-en="Hold Select">Select maintenu</b><span
+                                data-en="Marin has something to say">Marine a son mot
+                                à dire</span></li>
+                        <li><b data-en="A, by a bed">A, devant un lit</b><span data-en="sleep">dormir</span></li>
+                    </ul>
+                    <!-- TODO: APWorld details-->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="wrap">
+            <p
+                data-en="Gulls of life romhack made by &lt;a href=&quot;https://github.com/soaresden/ZeldaGullsOfLife&quot;&gt;soaresden&lt;/a&gt; and &lt;a href=&quot;https://claude.ai&quot;&gt;claude&lt;/a&gt;">
+                Gulls of Life romhack réalisé par <a href="https://github.com/soaresden/ZeldaGullsOfLife">soaresden</a>
+                et <a href="https://claude.ai">claude</a>.</p>
+        </div>
+    </footer>
+
+    <dialog id="zoom"><img alt=""></dialog>
+
+    <script src="frontend/scripts/load_skeletion.js"></script>
+    <script src="frontend/scripts/randomizer.js"></script>
+</body>
+
+</html>

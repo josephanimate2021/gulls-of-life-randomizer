@@ -93,6 +93,15 @@ SETTINGS = {
             "description": ["Lorsque cette option est activée, un ouvrier portant un casque de chantier sur l'île de Mist aura toujours une épée sur lui, quelles que soient les conditions logiques.", "When enabled, a hardhat worker on mist island will always have a sword on him, no matter the logic conditions."],
             "fr": "Assurer une épée"
         },
+        "sword_level": {
+            "default": 0x00,
+            "options": {
+                0x00: ["Niveau 1", "Level 1"],
+                0x01: ["Niveau 2", "Level 2"]
+            },
+            "description": ["When Changed, this will tell the game which sword level to give you when you first get the sword. The L3 sword is only exclusive later on in the run."],
+            "fr": "Niveau d'épée"
+        },
         "logic": {
             "default": "casual",
             "options": {

@@ -3,11 +3,12 @@ from ..ap.patching.z80asm.Assembler import GameboyAddress
 from ..ap.patching.RomData import RomData
 from ..ap.patching.Util import simple_hex
 from ..data.locations import locations_data
+from ..data.logic.logic_predicates import get_rando_settings
 from ..data.constants import *
 from .helpers import *
 
 import random
-
+from copy import copy
 
 class CollectMode():
     def __init__(self, patch_data: dict, parsed_sym: sym, bank_caves: list[int | list[int | list[int]]]):
@@ -25,9 +26,10 @@ class CollectMode():
         self.locations = {}
         dungeon_itemNames = DUNGEON_ITEM_NAMES if patch_data["romhack_version"] != "prototype" else DUNGEON_PROTO_ITEM_NAMES
         self.treasureData_addr = parsed_sym.find("label", "treasureObjectData")[0]
+        self.tbank, self.toffset = self.treasureData_addr.__str__().split(":")
         self.eob = self.bank_caves.copy()[self.treasureData_addr.bank]
+        self.ocupied_empty_itemids = []
 
-        # STEP 1: gather the count of each item in rooms without a chest.
         for location_name, location_data in locations_data.items():
             if (
                 location_name not in patch_data["locations"]
@@ -56,10 +58,30 @@ class CollectMode():
 
             self.locations[location_name] = location_data
 
-    def get_item_subid(self, location_name: str, item_ids: list[int], asm_code: dict, rom: RomData):
-        if location_name in self.existing_item_collect_subids:
-            return self.existing_item_collect_subids[location_name]
+    def find_empty_itemids(self, rom: RomData) -> dict[int, list[bool]]:
+        empty_treasures = {}
+        addr = copy(self.treasureData_addr)
+        addr_end = self.parsed_sym.find_addr_end(self.tbank, self.toffset, 0)
+        itemid = 0
+        exclude_itemids = [0x00, 0x02, 0x09, 0x0b, 0x1d, 0x29, 0x58] # Ids of an item that cannot be included
+        while addr.address_in_rom() < addr_end.address_in_rom():
+            item_bytes = rom.read_bytes(addr.address_in_rom(), 4)
+            print(hex(itemid), [hex(int(i)) for i in item_bytes])
+            if itemid not in exclude_itemids and itemid not in self.ocupied_empty_itemids:
+                if item_bytes[0] == 0x80 and item_bytes[1:] == [0x00, 0x00, 0x00]: # Empty pointer
+                    empty_treasures[itemid] = True
+                elif item_bytes == [0x00, 0x00, 0xff, 0x00]: # Empty item
+                    empty_treasures[itemid] = False
+            addr += 4
+            itemid += 1
+        return empty_treasures
+        
+    def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
         item_name = self.patch_data["locations"][location_name]
+        item_ids = get_item_id_and_subid(item_name)
+        if location_name in self.existing_item_collect_subids:
+            item_ids[1] = self.existing_item_collect_subids[location_name]
+            return item_ids
 
         if item_name in self.item_name_replacements: # If there are any replacements made for the item name, inject them here.
             item_name = self.item_name_replacements[item_name]
@@ -75,19 +97,31 @@ class CollectMode():
 
             if item_ids[0] in [
                 0x05, # Swords have different levels, so we must keep the same subid.
-                0x41, # Same thing with trade items
                 0x0a, # And echo hook
                 0x17, # Roc's Cape as well.
+                0x01 # And shield
             ]:
                 addr += find_address_for_param_helper(item_ids[1], 0)
                 self.existing_item_collect_subids[location_name] = item_ids[1]
-                return self.write_spawn_mode(rom.read_byte(addr.address_in_rom()), addr, spawn_mode, rom, location_name)
+                return item_ids
+
+            if item_ids[0] == 0x41 and get_rando_settings()["romhack_version"] == "dev" and False: # We need to change some item ids of all trade items in order to not cause conflict with them.
+                new_ids = self.find_empty_itemids(rom)
+                if len(new_ids) > 0:
+                    id_to_use = random.choice(list(new_ids.keys()))
+                    new_addr = GameboyAddress(self.treasureData_addr.bank, self.treasureData_addr.offset + find_address_for_param_helper(id_to_use, 0))
+                    new_bytes = rom.read_bytes(new_addr.address_in_rom(), 4)
+                    if new_ids[id_to_use]: # Item is a pointer.
+                        pass
+                    else:
+                        self.modify_item_data(id_to_use, new_addr, item_bytes)
+
+
             
             #if item_name == "Rupees":
                 #pass # TODO: Rupees here work alot differently than gifts of kinomi, so I can't just simply use process of elmination to determine the subid for each collect mode, so figure that part out.
 
-            tbank, toffset = self.treasureData_addr.__str__().split(":")
-            addr_end = self.parsed_sym.find_addr_end(tbank, offset, 0)
+            addr_end = self.parsed_sym.find_addr_end(self.tbank, offset, 0)
             subid = 0
 
             # Parameters of a treasure object:
@@ -133,12 +167,13 @@ class CollectMode():
                                     if h == 0x00:
                                         rom.write_byte(addr.address_in_rom(), (s + g + TREASURE_SET_ITEM_ROOM_FLAG))
                                     for i in others_to_add:
+                                        a = addr.address_in_rom() + i[0]
                                         if isinstance(i[1], list):
-                                            rom.write_bytes(addr.address_in_rom() + i[0], i[1])
+                                            rom.write_bytes(a, i[1])
                                         else:
-                                            rom.write_byte(addr.address_in_rom() + i[0], i[1])
+                                            rom.write_byte(a, i[1])
                                     self.existing_item_collect_subids[location_name] = subid
-                                    return self.existing_item_collect_subids[location_name]
+                                    return [item_ids[0], self.existing_item_collect_subids[location_name]]
                                 subid += 1
                                 addr += 4
                                 break
@@ -154,7 +189,7 @@ class CollectMode():
                     return loop()
                 loop()
                 self.existing_item_collect_subids[location_name] = self.collect_mode[0]
-                return self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, rom, location_name)
+                return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, rom, location_name)]
             except:
                 # Nothing was found
                 addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
@@ -180,14 +215,14 @@ class CollectMode():
                 if item_name not in self.collect_mode_lens:
                     self.collect_mode_lens[item_name] = collect_mode_len
                 self.collect_mode_lens[item_name] += 1
-                asm_code[f"{tbank}/{toffset}/"] = f"dw {label}"
-                asm_code[f"{tbank}//{label}"] = code
+                asm_code[f"{self.tbank}/{self.toffset}/"] = f"dw {label}"
+                asm_code[f"{self.tbank}//{label}"] = code
                 self.existing_item_collect_subids[location_name] = self.collect_mode_lens[item_name]
-                return self.existing_item_collect_subids[location_name]
+                return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
         else:
             self.existing_item_collect_subids[location_name] = 0x00
-            return self.write_spawn_mode(item_bytes[0], item_addr, spawn_mode, rom, location_name)
+            return [item_ids[0], self.write_spawn_mode(item_bytes[0], item_addr, spawn_mode, rom, location_name)]
 
     def write_spawn_mode(self, item_byte: int, addr: GameboyAddress, spawn_mode: int, rom: RomData, location_name: str):
         for s in range(0x00, 0x70, 0x10):

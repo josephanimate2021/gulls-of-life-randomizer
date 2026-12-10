@@ -35,8 +35,17 @@ class Randomizer():
                         filler_items.append(p)
         return random.choice(filler_items)
 
-    def generate_seed(self, b64settings: str):
-        settings = json.loads(base64.b64decode(b64settings).decode())
+    def initRandoVars(self, post_check: bool = False):
+        self.outside_locations = {}
+        self.temp_locations = {}
+        self.in_dungeon = False
+        self.gen_attempts = 0
+        self.gen_limit = 1000
+        self.post_check = post_check
+        self.modifed_locs = []
+
+    def generate_seed(self):
+        settings = get_rando_settings()
         # Check to see if the shuffle_all setting is checked. If so, check all other items assosiated with it.
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
@@ -139,169 +148,153 @@ class Randomizer():
                     i += 1
                 print("Successfully ran the prefill script!", settings["locations"])
                 if settings["logic"] != "none": # Run the actual randomizer logic
-                    locations_in_logic = {}
-                    outside_locations = {}
-                    self.temp_locations = {}
-                    self.post_check = False
-                    in_dungeon = False
-                    self.gen_attempts = 0
-                    gen_limit = 67
-                    self.loc_count = 0
-                    self.loc_array = list(self.location_data.keys())
-                    self.modifed_locs = []
-                    while True:
-                        if self.loc_count == len(self.loc_array) or self.gen_attempts == gen_limit:
-                            break
-                        print(f"Generation Attempt #{self.gen_attempts + 1}")
-                        if self.loc_count == 0:
-                            self.modifed_locs = []
-                            self.temp_locations = {}
-
-                        loic = self.loc_array[self.loc_count]
+                    self.initRandoVars()
+                    self.locations_in_logic = {}
+                    ignored_locations = []
+                    while self.gen_attempts != self.gen_limit:
+                        loic = True
+                        for loc in arr:
+                            data = self.location_data[loc]
+                            if loc in self.locations_in_logic or loc in ignored_locations:
+                                continue
+                            if data["requirements"] == None:
+                                self.locations_in_logic[loc] = settings["locations"][loc]
+                            else:
+                                loic = loc
+                                break
+                        if isinstance(loic, bool):
+                            if self.post_check:
+                                break
+                            self.initRandoVars(True)
+                            ignored_locations = []
+                            continue
                         data = self.location_data[loic]
                         if not settings["keysanity"]:
-                            if "dungeon" in data and not in_dungeon:
-                                in_dungeon = True
+                            if "dungeon" in data and not self.in_dungeon:
+                                self.in_dungeon = True
                                 self.temp_locations = {} # Ensure that dungeon related items stay within their own dungeon.
-                            elif in_dungeon:
-                                in_dungeon = False
+                            elif self.in_dungeon:
+                                self.in_dungeon = False
                         def append_loc():
                             item_name = settings["locations"][loic]
                             if item_name == "Sword" and settings["guarentee_sword"]:
-                                self.loc_count += 1
                                 return True
                             self.temp_locations[loic] = item_name
-                            if not self.post_check:
-                                locations_in_logic[loic] = self.temp_locations[loic]
-                            if not in_dungeon:
-                                outside_locations[loic] = locations_in_logic[loic]
-                            self.loc_count += 1
-                            if self.loc_count == len(self.loc_array) - 1 and not self.post_check:
-                                for loc in settings["locations"].keys(): # Append any missing locations before running a final check.
-                                    if loc not in locations_in_logic: 
-                                        locations_in_logic[loc] = settings["locations"][loc]
-                                self.post_check = True
-                                self.loc_count = 0
-                                print(f"Running final checks (attempt {self.gen_attempts + 1} is almost done).")
-                                self.gen_attempts = 0
+                            self.locations_in_logic[loic] = self.temp_locations[loic]
+                            if not self.in_dungeon:
+                                self.outside_locations[loic] = self.locations_in_logic[loic]
                             return True
                         
-                        if data["requirements"] is not None:
-                            print(loic, data["requirements"])
-                            if len(locations_in_logic) == 0:
-                                raise Exception("There needs to be at least one location in there that dosen't require logic in order to continue filling locations.")
-                            def recuursive_loop(r: dict = {}):
-                                for type, arr in r.items():
-                                    items = []
-                                    for i in range(len(arr)):
-                                        req = arr[i]
+                        if len(self.locations_in_logic) == 0:
+                            raise Exception("There needs to be at least one location in there that dosen't require logic in order to continue filling locations.")
+                        def recuursive_loop(r: dict = data["requirements"], items: list = [], calculated_item_count: bool = False):
+                            for type, arr1 in r.items():
+                                for i in range(len(arr1)):
+                                    C = i == len(arr1) - 1 or type == "any"
+                                    req = random.choice(items) if type == "any" and calculated_item_count else arr1[i]
 
-                                        if type == "any":
-                                            if i == len(arr) - 1:
-                                                arr = [req]
-                                                arr.extend(items)
-                                                req = random.choice(arr)
-                                            else:
-                                                items.append(req)
-                                                continue
+                                    if type == "any" and not calculated_item_count:
+                                        items.append(req)
 
-                                        if isinstance(req, dict) and recuursive_loop(req):
-                                            if i == len(arr) - 1:
-                                                return True
-                                            continue
-                                        item, req_ct = req
-                                        if item == "conditional" and req_ct:
-                                            if i == len(arr) - 1:
-                                                return append_loc()
-                                            continue
-                                        if loic in locations_in_logic and locations_in_logic[loic] == item: # Ensure that there are no self locking items during the post check.
-                                            locations_in_logic[loic] = self.get_filler_item(data["dungeon"] if in_dungeon else None)
-                                        item_count = 0
-                                        item_cLocs = []
-                                        for h in locations_in_logic.keys():
-                                            if locations_in_logic[h] == item and h != loic:
-                                                item_count += 1
-                                                item_cLocs.append(h)
-
-                                        for loc in settings["locations"].keys():
-                                            if settings["locations"][loc] == item:
-                                                settings["locations"][loc] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
-
-                                        if item_count < req_ct:
-                                            # Attempt to find locations with junk items to replace with logical items relative to them.
-                                            junk_locs = []
-                                            for l in locations_in_logic.keys():
-                                                if ( # Ensure that the generated item is classified as a filler.
-                                                    ITEMS_DATA[locations_in_logic[l]]['classification'] == ItemClassification.filler
-                                                ) and l != loic: # and then ensure that there are no self locking items.
-                                                    junk_locs.append(l)
-                                            if len(junk_locs) > 0 and (
-                                                item.startswith("Small Key")
-                                                or item.startswith("Boss Key")
-                                            ) and not settings["keysanity"]:
-                                                arr2 = []
-                                                for loc in junk_locs:
-                                                    if (
-                                                        "dungeon" in self.location_data[loc] 
-                                                        and self.location_data[loc]["dungeon"] == data["dungeon"]
-                                                        and not loc.endswith("Boss")
-                                                    ):
-                                                        arr2.append(loc)
-                                                junk_locs = arr2
-                                            if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
-                                                junk_locs = list(self.temp_locations.keys())
-                                            if len(junk_locs) == 0 and not (((
-                                                item.startswith("Small Key")
-                                                or item.startswith("Boss Key")
-                                            ) and not settings["keysanity"]) or ((
-                                                item.startswith("Dungeon Map")
-                                                or item.startswith("Compass")
-                                            ))): # Use outside locations if any.
-                                                junk_locs = list(outside_locations.keys())
-                                            def failsafe():
-                                                settings["locations"] = {}
-                                                print("Hit some bad RNG. trying again...")
-                                                self.gen_attempts += 1
-                                                self.post_check = False
-                                                shuffle_locations()
-                                                self.loc_count = 0
-                                                for i in list(locations_in_logic.keys()):
-                                                    del locations_in_logic[i]
-                                                return True
-                                            if len(junk_locs) == 0: # Likely bad RNG. try shuffling again.
-                                                return failsafe()
-                                            for _ in range(item_count, req_ct):
-                                                rando_loc = {}
-                                                def rtoei():
-                                                    rando_loc["67"] = random.choice(junk_locs)
-                                                    if rando_loc["67"] not in self.modifed_locs:
-                                                        self.modifed_locs.append(rando_loc["67"])
-                                                        return
-                                                    rtoei()
-                                                try:
-                                                    rtoei()
-                                                except:
-                                                    return failsafe()
-                                                locations_in_logic[rando_loc["67"]] = item
-                                            self.temp_locations = {}
-                                        elif item_count > req_ct:
-                                            for i in range(req_ct, item_count):
-                                                locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
-                                        else:
-                                            append_loc()
-
-                                        # Return if the array iteration is done
-                                        if i == len(arr) - 1:
+                                    if isinstance(req, dict):
+                                        if recuursive_loop(req) and C:
                                             return True
-                                            
-                            recuursive_loop(data["requirements"])
-                        else:
-                            append_loc()
-                    if self.gen_attempts == gen_limit:
-                        raise Exception(f"Seed generation cannot continue any futher. All {gen_limit} attempts were used up. Please try generating your seed again.")
-                    for p, v in locations_in_logic.items():
-                        settings["locations"][p] = v
-                    print(locations_in_logic)
+                                        continue
+                                    item, req_ct = req
+                                    if item == "conditional" and req_ct:
+                                        if C:
+                                            return append_loc()
+                                        continue
+                                    item_count = 0
+                                    item_cLocs = []
+                                    for h in self.locations_in_logic.keys():
+                                        if self.locations_in_logic[h] == item and h != loic:
+                                            item_count += 1
+                                            item_cLocs.append(h)
+
+                                    for loc in arr:
+                                        if not self.post_check and settings["locations"][loc] == item:
+                                            settings["locations"][loc] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
+
+                                    if item_count < req_ct:
+                                        if type == "any" and not calculated_item_count:
+                                            if i == len(arr1) - 1:
+                                                return recuursive_loop(r, items, True)
+                                            continue
+                                        # Attempt to find locations with junk items to replace with logical items relative to them.
+                                        junk_locs = []
+                                        for l in self.locations_in_logic.keys():
+                                            if ( # Ensure that the generated item is classified as a filler.
+                                                ITEMS_DATA[self.locations_in_logic[l]]['classification'] == ItemClassification.filler
+                                            ) and l != loic: # and then ensure that there are no self locking items.
+                                                junk_locs.append(l)
+                                        if len(junk_locs) > 0 and (
+                                            item.startswith("Small Key")
+                                            or item.startswith("Boss Key")
+                                        ) and not settings["keysanity"]:
+                                            arr2 = []
+                                            for loc in junk_locs:
+                                                if (
+                                                    "dungeon" in self.location_data[loc] 
+                                                    and self.location_data[loc]["dungeon"] == data["dungeon"]
+                                                    and not loc.endswith("Boss")
+                                                ):
+                                                    arr2.append(loc)
+                                            junk_locs = arr2
+                                        if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
+                                            junk_locs = list(self.temp_locations.keys())
+                                        if len(junk_locs) == 0 and not (((
+                                            item.startswith("Small Key")
+                                            or item.startswith("Boss Key")
+                                        ) and not settings["keysanity"]) or ((
+                                            item.startswith("Dungeon Map")
+                                            or item.startswith("Compass")
+                                        ))): # Use outside locations if any.
+                                            junk_locs = list(self.outside_locations.keys())
+                                        print(junk_locs, item)
+                                        def failsafe():
+                                            settings["locations"] = {}
+                                            print("Hit some bad RNG. trying again...")
+                                            self.gen_attempts += 1
+                                            self.post_check = False
+                                            shuffle_locations()
+                                            for i in list(self.locations_in_logic.keys()):
+                                                del self.locations_in_logic[i]
+                                            return False
+                                        if len(junk_locs) == 0: # Likely bad RNG. try shuffling again.
+                                            if ITEMS_DATA[item]['classification'] == ItemClassification.progression or self.post_check: # Only trigger the failsafe on progression items.
+                                                return failsafe()
+                                            ignored_locations.append(loic)
+                                            continue
+                                        for _ in range(item_count, req_ct):
+                                            rando_loc = {}
+                                            def rtoei():
+                                                rando_loc["67"] = random.choice(junk_locs)
+                                                if rando_loc["67"] not in self.modifed_locs:
+                                                    self.modifed_locs.append(rando_loc["67"])
+                                                    return
+                                                rtoei()
+                                            try:
+                                                rtoei()
+                                            except:
+                                                return failsafe()
+                                            self.locations_in_logic[rando_loc["67"]] = item
+                                        self.temp_locations = {}
+                                    elif item_count > req_ct:
+                                        for i in range(req_ct, item_count):
+                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
+                                    else:
+                                        return append_loc()
+
+                                    # Return if the array iteration is done
+                                    if C:
+                                        return False
+                        recuursive_loop()        
+                    if self.gen_attempts == self.gen_limit:
+                        raise Exception(f"Seed generation cannot continue any futher. All {self.gen_limit} attempts were used up. Please try generating your seed again.")
+                    for i in settings["locations"].keys():
+                        settings["locations"][i] = self.locations_in_logic[i]
+                    print(settings["locations"])
         open("settings_copy.json", "w").write(json.dumps(self.settings_copy))
         open("rando_result.json", "w").write(json.dumps(settings))
         return True
@@ -320,6 +313,9 @@ class Randomizer():
         # define assembler things inside the Randomizer class.
         bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
         obj_modfier = ObjectModifier(asm_code, bank_caves, parsed_sym)
+
+        if patch_data["shuffle_items"] and patch_data["romhack_version"] == "dev":
+            obj_modfier.modify_objects_in_room(0x015) # Remove the bottle from the dream world of lagoon island to prevent conflicts.
 
         if not patch_data["vanilaize_rom"]:
 
@@ -341,8 +337,8 @@ class Randomizer():
                 # You cannot include the room's group number inside those parameters. For example, 0x1aa cannot be included, only 0xaa.
                 asm_code[f"{bank}/{offset}/"] = (
                     "db $00,$00\n" # We don't need maku path.
-                    "db $18,$24\n"
-                    "db $2c,$39\n"
+                    "db $18,$24\n" # D1
+                    "db $00,$00\n" # Not doing D2 because the miniboss portal and chest love to stay to the center.
                     "db $37,$44\n"
                     "db $b1,$bb\n"
                     "db $83,$aa\n"
@@ -354,44 +350,21 @@ class Randomizer():
                 miniboss_death_script = [0x20, 0x00, 0x58, 0x78]
                 miniboss_death_script_shifted = [0x20, 0x00, 0x58, 0x88]
                 arr1 = [0xf2]
+                arr2 = arr1.copy()
+                arr3 = arr2.copy()
+                
                 arr1.extend(miniboss_portal_bytes)
                 groups_and_rooms = [
                     [0x424, [arr1]], # d1 entrance
                     [0x418, [arr1]], # d1 miniboss arena
                 ]
-                if patch_data["romhack_version"] in ["1.0_2", "dev"]:
-                    minibossarena_objects = obj_modfier.get_objects_from_room(0x42c, rom_data)
-                    print([
-                        [hex(i) for i in a]
-                        for a in minibossarena_objects
-                    ])
-                    minibossarena_objects.remove(minibossarena_objects[1])
-                    minibossarena_objects[1][2] = 0x01 # For some reason the portal seems to really love the center in this game.
-                    minibossarena_objects.remove(minibossarena_objects[len(minibossarena_objects) - 1])
-                    minibossarena_objects.extend([
-                        [0xf2],
-                        miniboss_portal_bytes_shifted, 
-                        [0x20, 0x02, 0x78, 0x68]])
-                    print([
-                        [hex(i) for i in a]
-                        for a in minibossarena_objects
-                    ])
-                    groups_and_rooms.extend([
-                        [0x439, [arr1]], # d2 entrance
-                        [0x42c, minibossarena_objects, True], # d2 miniboss arena
-                    ])
                 if patch_data["romhack_version"] in ["dev"]:
-                    arr2 = arr1.copy()
-                    arr3 = arr2.copy()
-
                     arr2.extend(miniboss_portal_bytes_shifted)
-                    arr2.extend(miniboss_death_script_shifted)
                     arr3.extend(miniboss_portal_bytes)
-                    arr3.extend(miniboss_death_script)
 
                     groups_and_rooms.extend([
                         [0x544, [arr1]], # d3 entrance
-                        [0x537, [arr2]], # d3 miniboss arena
+                        [0x537, [arr2, miniboss_death_script_shifted]], # d3 miniboss arena
                         [0x4bb, [arr1]], # d4 entrance
                         [0x4b1, [arr1]], # d4 miniboss arena
                         [0x5aa, [arr1]], # d5 entrance
@@ -399,16 +372,33 @@ class Randomizer():
                         [0x43c, [arr1]], # d6 entrance
                         [0x447, [arr1]], # d6 miniboss arena
                         [0x455, [arr1]], # d7 entrance
-                        [0x45a, [arr3]], # d7 miniboss arena
+                        [0x45a, [arr3, miniboss_death_script]], # d7 miniboss arena
                     ])
                 for a in groups_and_rooms:
-                    obj_modfier.modify_objects_in_room(a[0], a[1], not value_in_index(a, 2), rom_data if not value_in_index(a, 2) else None)
+                    gj = not value_in_index(a, 2) or not a[2]
+                    obj_modfier.modify_objects_in_room(a[0], a[1], gj, rom_data if gj else None)
 
         # Remove unneeded stuff (gives us lots of space on a bunch of banks).
         tokayArr: list[str | list[str]] = ["panic", "loadTileset", "loadUniqueGfxHeader", "updateTilesetUniqueGfx",
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
             ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
             ["runGaleSeedMenu", "runMapMenu"]]
+        for group in range(2): # Remove outdoor interactions that aren't needed.
+            for i in range(0x00, 0xe0, 0x10):
+                tokayArr.append(f"group{group}Map{simple_hex(i | 0x0d)}ObjectData")
+            tokayArr.extend([
+                [f"group{group}Map49ObjectData", f"group{group}Map4dObjectData"],
+                [f"group{group}Mapa5ObjectData", f"group{group}Mapa9ObjectData"],
+            ])
+            for i in range(0x50, 0x70, 0x10):
+                tokayArr.append([f"group{group}Map{simple_hex(i | 0x09)}ObjectData", f"group{group}Map{simple_hex(i | 0x0b)}ObjectData"])
+            for i in range(0x80, 0xa0, 0x10):
+                tokayArr.append([f"group{group}Map{simple_hex(i)}ObjectData", f"group{group}Map{simple_hex(i | 0x09)}ObjectData"])
+            for i in range(0xb0, 0xe0, 0x10):
+                tokayArr.extend([
+                    [f"group{group}Map{simple_hex(i | 0x05)}ObjectData", f"group{group}Map{simple_hex(i | 0x08)}ObjectData"],
+                    [f"group{group}Map{simple_hex(i | 0x0b)}ObjectData", f"group{group}Map{simple_hex(i | 0x0d)}ObjectData"]
+                ])
         if patch_data["romhack_version"] != "prototype":
             tokayArr.extend(["getWildTokayObjectDataIndex", "tokayIslandStolenItems"])
 
@@ -421,12 +411,11 @@ class Randomizer():
             if not isinstance(bank_caves[getWildTokayObjectDataIndexAddr.bank], list):
                 endbanks2append[getWildTokayObjectDataIndexAddr.bank] = bank_caves[getWildTokayObjectDataIndexAddr.bank]
                 bank_caves[getWildTokayObjectDataIndexAddr.bank] = []
-            if not isinstance(tokayArr[a], list):
-                bank, offset = getWildTokayObjectDataIndexAddr.__str__().split(":")
-                bank_caves[getWildTokayObjectDataIndexAddr.bank].append([getWildTokayObjectDataIndexAddr.offset, parsed_sym.find_addr_end(bank, offset, 0).offset])
-            else:
-                addrEnd = parsed_sym.find("label", tokayArr[a][1])[0]
-                bank_caves[getWildTokayObjectDataIndexAddr.bank].append([getWildTokayObjectDataIndexAddr.offset, addrEnd.offset])
+            bank, offset = getWildTokayObjectDataIndexAddr.__str__().split(":")
+            au = [getWildTokayObjectDataIndexAddr.offset, 
+                  parsed_sym.find_addr_end(bank, offset, 0).offset if not isinstance(tokayArr[a], list) else parsed_sym.find("label", tokayArr[a][1])[0].offset]
+            if au[0] < au[1] and au not in bank_caves[getWildTokayObjectDataIndexAddr.bank] and au[0]:
+                bank_caves[getWildTokayObjectDataIndexAddr.bank].append(au)
         for i, b in endbanks2append.items():
             bank_caves[i].append(b)
         bank_caves[0x14] = 0x3c99 # Manually modifying bank 14 because the size of a function in there is oversized.

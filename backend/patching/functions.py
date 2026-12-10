@@ -3,7 +3,6 @@ import os
 from .collect_mode import CollectMode
 from ..ap.patching.RomData import RomData
 from .sym import sym
-from ..data.items import ITEMS_DATA
 from ..data.locations import *
 from .helpers import *
 from ..ap.patching.Util import simple_hex
@@ -32,8 +31,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
         collect_mode = CollectMode(patch_data, parsed_sym, bank_caves)
         for location_name, location_data in collect_mode.locations.items():
             item_name = patch_data["locations"][location_name]
-            item_ids = get_item_id_and_subid(item_name)
-            item_ids[1] = collect_mode.get_item_subid(location_name, item_ids, asm_code, rom)
+            item_ids = collect_mode.get_item_id_and_subid(location_name, asm_code, rom)
             if "shortName" in location_data:
                 wholeid = (item_ids[0] << 8) + item_ids[1]
                 sname = location_data["shortName"]
@@ -96,65 +94,179 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 
         if patch_data["romhack_version"] == "dev":
             fill_burried_heart_loc(parsed_sym, asm_code)
-            fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
+            fill_hideandseek_loc(parsed_sym, asm_code)
+            fill_diving_minigame_locs(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
 
-def fill_bottle_loc(parsed_sym: sym, asm_code: dict):
-    # Remove check for the flippers because we need to be able to pick up the bottle to get the trade in bottle check regardless of us having flippers.
+def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
+    # Ensure that the bottle always stays on shore.
     bottleAddr = parsed_sym.find("label", "bottle")[0]
     bank, offset = bottleAddr.__str__().split(":")
-    fake_assembler = Z80Assembler([0], {}, bytes())
-    fake_assembler.add_block(Z80Block("00/0000/", (
-        "ld e,$00\n"
+    asm_code[f"{bank}/{offset}/"] = (
+        "ld e,$44\n" # Interaction.state
         "ld a,(de)\n"
         "or a\n"
-        "jr nz,$01\n"
-        "call $0000\n"
-        "jp c,$0001"
-    )))
-    fake_assembler.compile_all()
-    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
-    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "nop\nnop\nnop"
+        "jr nz,@idle\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "jp nz,interactionDelete\n"
+        "call interactionInitGraphics\n"
+        "call interactionIncState\n"
+        "ld h,d\n"
+        "ld l,$66\n" # Interaction.collisionRadiusY
+        "ld (hl),$0a\n"
+        "inc l\n"
+        "ld (hl),$0a\n"
+        "ld e,$71\n" # Interaction.pressedAButton
+        "call objectAddToAButtonSensitiveObjectList\n"
+        "jp objectSetVisible82\n"
 
-    # Make script give a user the randomized item
-    bottleAddr = parsed_sym.find("label", "bottle@idle")[0]
-    bank, offset = bottleAddr.__str__().split(":")
-    fake_assembler = Z80Assembler([0], {}, bytes())
-    fake_assembler.add_block(Z80Block("00/0000/", (
+    "@idle:\n"
         "ld c,$0e\n"
-        "call $0000\n"
-        "jr c,@stuff\n"
-        "ld e,$00\n"
+        "call objectCheckLinkWithinDistance\n"
+        "jr c,@givebottle\n"
+        "ld e,$71\n" # Interaction.pressedAButton
         "ld a,(de)\n"
         "or a\n"
         "ret z\n"
-    "@stuff:\n"
-        "ld e,$00\n"
-        "call $0001"
-    )))
-    fake_assembler.compile_all()
-    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
-    #asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.bottleCheck"
 
-def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
+    "@givebottle:\n"
+        "ld e,$40\n" # Interaction.start
+        "call objectRemoveFromAButtonSensitiveObjectList\n"
+        "ld bc,locations.letterInBottle\n"
+        "call giveTreasureAtLink\n" # Convient function the creator placed in for us. No need to make one ourselves.
+        "jp interactionDelete"
+    )
+
+    # Now it's gaspard's turn.
     gaspardAddr = parsed_sym.find("label", "gaspard@gift")[0]
     bank, offset = gaspardAddr.__str__().split(":")
-    fake_assembler = Z80Assembler([0], {}, bytes())
-    fake_assembler.add_block(Z80Block("00/0000/", (
-        "ld a,($0000)\n"
+    asm_code[f"{bank}/{offset}/"] = (
+        "ld a,(wTextIsActive)\n"
         "or a\n"
         "ret nz\n"
-        "ld a,$00\n"
-        "call $0001"
-    )))
-    offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
-    asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.bottleTrade"
+        "ld a,TREASURE_TRADEITEM\n"
+        "call loseTreasure\n"
+        "ld bc,locations.bottleTrade\n"
+        "call giveTreasureAtLink\n"
+        "xor a\n"
+        "ld (wDisabledObjects),a\n"
+        "ld e,$44\n"
+        "inc a\n"
+        "ld (de),a\n"
+        "ret"
+    )
     pass
+
+def fill_hideandseek_loc(parsed_sym: sym, asm_code: dict):
+    twinsGiftAddr = parsed_sym.find("label", "twins@gift")[0]
+    bank, offset = twinsGiftAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "ld bc,locations.twinsMinigame\n"
+        "call giveTreasureAtLink\n"
+        "xor a\n"
+        "ld (wDisabledObjects),a\n"
+        "ld e,$44\n"
+        "inc a\n"
+        "ld (de),a\n"
+        "ret"
+    )
+
+def fill_diving_minigame_locs(parsed_sym: sym, asm_code: dict):
+    fosseTreasureAddr = parsed_sym.find("label", "fosseTreasure")[0]
+    bank, offset = fosseTreasureAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = (
+        "ld e,$44\n"
+        "ld a,(de)\n"
+        "or a\n"
+        "jr nz,@sparkle\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "jp nz,interactionDelete\n"
+        "call interactionIncState\n"
+        "ld l,$46\n"
+        "ld (hl),$14\n"
+        "ld a,(wActiveRoom)\n"
+        "ld bc,locations.divingGameGift2\n"
+        "cp $d2\n"
+        "jr z,@makeTreasure\n"
+        "ld bc,locations.divingGameGift1\n"
+        "cp $d1\n"
+        "jr z,@makeTreasure\n"
+        "ld bc,locations.divingGameGift3\n"
+    "@makeTreasure:\n"
+        "call createTreasure\n"
+        "ret nz\n"
+        "jp objectCopyPosition\n"
+    "@sparkle:\n" # Including the sparkle action myself because the assembler wouldn't let me use the one from the game.
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "jp nz,interactionDelete\n"
+        "ld a,(wActiveRoom)\n"
+        "cp $d2\n"
+        "ret nz\n"
+        "call interactionDecCounter1\n"
+        "ret nz\n"
+        "ld (hl),$28\n"
+        "call getFreeInteractionSlot\n"
+        "ret nz\n"
+        "ld (hl),$84\n" # INTERAC_SPARKLE
+        "inc l\n"
+        "ld (hl),$00\n"
+        "push hl\n"
+        "call getRandomNumber\n"
+        "pop hl\n"
+        "ld b,a\n"
+        "and $0f\n"
+        "sub $08\n"
+        "ld e,$4b\n" # Interaction.yh
+        "ld c,a\n"
+        "ld a,(de)\n"
+        "add a,c\n"
+        "ld l,$4b\n"
+        "ld (hl),a\n"
+        "ld a,b\n"
+        "swap a\n"
+        "and $0f\n"
+        "sub $08\n"
+        "ld c,a\n"
+        "ld e,$4d\n" # Interaction.xh
+        "ld a,(de)\n"
+        "add a,c\n"
+        "ld l,$4d\n"
+        "ld (hl),a\n"
+        "ret"
+    )
+
+    # Make adjustments to the master sword code to give a normal treasure instead.
+    masterSwordAddr = parsed_sym.find("label", "masterSword@idle")[0]
+    bank, offset = masterSwordAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = (
+        "call objectCheckCollidedWithLink\n"
+        "jr c,@giveTreasure\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+    "@giveTreasure:\n"
+        "xor a\n"
+        "ld (wDisabledObjects),a\n"
+        "call interactionIncState\n"
+        "ld l,$46\n"
+        "ld (hl),$1e\n"
+        "call objectSetInvisible\n"
+        "call objectUnmarkSolidPosition\n"
+        "ld bc,locations.divingGameGift4\n"
+        "jp giveTreasureAtLink"
+    )
 
 def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
     burriedHeartAddr = parsed_sym.find("label", "buriedHeart@watch")[0]
@@ -241,18 +353,6 @@ def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
             'ret c\n'
             f"jp ${offset}"
         )
-
-def get_item_id_and_subid(item_name: str) -> list[int]:
-    """
-    Returns the item ID and sub-ID for the given item name.
-    """
-    if item_name not in ITEMS_DATA:
-        raise ValueError(f"Item '{item_name}' not found in ITEMS_DATA.")
-    item_data = ITEMS_DATA[item_name]
-    return [item_data["id"], 0x00 if "subid" not in item_data else item_data["subid"]]
-
-def using_onedungeon_version(patch_data: dict) -> bool:
-    return patch_data["romhack_version"] in ["1.0_1.1", "1.0_1", "0.3.1", "0.3", "0.2", "0.1"]
 
 def remove_additional_fileselect_options(parsed_sym: sym, asm_code: dict):
     fileSelectMode1state2Addr = parsed_sym.find("label", "fileSelectMode1@state2")[0]

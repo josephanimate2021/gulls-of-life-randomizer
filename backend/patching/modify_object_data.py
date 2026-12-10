@@ -53,7 +53,7 @@ class ObjectModifier():
         assert group <= 5, f"There are only 5 room groups inside the Oracle of Ages (US) ROM. Group {group} was given."
         assert room <= 0xff, f"There are only 255 rooms inside this game per group. Room {room} was given."
 
-    def modify_objects_in_room(self, screen: int, bytes: list[list[int | str]], fit_over_existing_bytes: bool = False, rom: RomData | None = None, fit_over_asm_code: bool = False):
+    def modify_objects_in_room(self, screen: int, bytes: list[list[int | str]] = [], fit_over_existing_bytes: bool = False, rom: RomData | None = None, fit_over_asm_code: bool = False, fit_over_existing_object: bool = False):
         """
         Helper for calling the modify_object_data function inside the ObjectModifer class, which modifies objects in the game. 
         This function calls it by creating some labels and pointers out of your screen parameter and your object parameters to get the job done.
@@ -65,7 +65,7 @@ class ObjectModifier():
         room = screen & 0xff
         ObjectModifier.assertScreenCheck(group, room)
 
-        self.modify_object_data(f"group{group}Map{simple_hex(room)}ObjectData", self.parsed_sym.find("label", f"group{group}ObjectDataTable")[0] + find_address_for_param_helper(room, 0, 2), bytes, fit_over_existing_bytes, rom, fit_over_asm_code=fit_over_asm_code)
+        self.modify_object_data(f"group{group}Map{simple_hex(room)}ObjectData", self.parsed_sym.find("label", f"group{group}ObjectDataTable")[0] + find_address_for_param_helper(room, 0, 2), bytes, fit_over_existing_bytes, rom, fit_over_asm_code=fit_over_asm_code, fit_over_existing_object=fit_over_existing_object)
 
     def get_objects_from_room(self, screen: int, rom: RomData):
         """
@@ -124,7 +124,7 @@ class ObjectModifier():
         array.append([data[c]])
         return array
 
-    def modify_object_data(self, label: str, addr_ponter: GameboyAddress | None, bytes: list[list[int | str]], fit_over_existing_bytes: bool = False, rom: RomData | None = None, ending_byte: int = 0xff, fit_over_asm_code: bool = False):
+    def modify_object_data(self, label: str, addr_ponter: GameboyAddress | None, bytes: list[list[int | str]] = [], fit_over_existing_bytes: bool = False, rom: RomData | None = None, ending_byte: int = 0xff, fit_over_asm_code: bool = False, fit_over_existing_object: bool = False):
         """
         Modifies the objects inside the game.
         Parameters:
@@ -148,8 +148,8 @@ class ObjectModifier():
         no_0xff = True
         h = 0
 
-        if fit_over_existing_bytes and len(bytes) == 0:
-            bytes.append([ending_byte])
+        if len(bytes) == 0: # User wants to remove the entire thing.
+            bytes.append([0xfe if not fit_over_existing_object else ending_byte])
 
         if addr_ponter is not None:
             bankp, offsetp = addr_ponter.__str__().split(":")
@@ -159,9 +159,9 @@ class ObjectModifier():
         addr_end = self.parsed_sym.find_addr_end(bank, offset, 0)
         offsetc = offset if addr.offset != addr_end.offset and addr_ponter is not None else ""
         euig = f"{bank}/{offsetc}/{label}"
-        if offsetc and addr_ponter is not None:
+        if offsetc and addr_ponter is not None and not fit_over_existing_object:
             self.asm_code[euig] = f"db $f3\ndw {label}Func\ndb $ff"
-        euigFunc = f"{bank}//{label}Func"
+        euigFunc = euig if offsetc and fit_over_existing_object else f"{bank}//{label}Func"
         code = ""
         if (euig if not offsetc else euigFunc) in self.asm_code and fit_over_asm_code:
             preloadCode = copy(self.asm_code[euig if not offsetc else euigFunc])
@@ -208,16 +208,17 @@ class ObjectModifier():
         has_one_validbyte = False
         while len(bytes) > 0:
             a = bytes[h]
+            ending_byte = 0xfe if not fit_over_existing_object else ending_byte
 
-            if a[0] == 0xfe:
+            if a[0] == ending_byte:
                 no_0xff = False
 
             if h == len(bytes) - 1 and no_0xff:
-                bytes.append([0xfe])
+                bytes.append([ending_byte])
 
-            assert len(a) == 1 or len(a) <= self.supported_count_for_objects[bytes[0][0] - 0xf0] + 1, "The number of bytes are incorrect for how you have your interaction object set up. Current setup: " + json.dumps([
+            assert len(a) <= self.supported_count_for_objects[bytes[0][0] - 0xf0] + 1, "The number of bytes are incorrect for how you have your interaction object set up. Current setup: " + json.dumps([
                 [hex(i) for i in a] for a in bytes
-            ], indent=4)
+            ], indent=4) + f" for {label}."
 
             if not has_one_validbyte:
                 code += f"dw {a[0]}\n" if isinstance(a[0], str) else "db "
@@ -230,7 +231,7 @@ class ObjectModifier():
                 if i == 0 and isinstance(a[0], str):
                     continue
                 if not isinstance(a[i], str):
-                    if a[i] in self.valid_obj_firstbytes and a[i] != 0xfe:
+                    if a[i] in self.valid_obj_firstbytes and a[i] != ending_byte:
                         last_byte = a[i]
                     if a[i] >= 0xf0:
                         if self.ignore_first_byte != a[i] and a[i] in self.valid_obj_firstbytes:

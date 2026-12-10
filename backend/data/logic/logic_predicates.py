@@ -3,6 +3,7 @@ from ..constants import DUNGEON_NAMES
 import os
 import json
 import random
+from typing import Any
 
 def has_small_keys(dungeon_id: int, amount: int = 1):
     return (f"Small Key ({DUNGEON_NAMES[dungeon_id]})", amount)
@@ -14,7 +15,7 @@ def has_first_version():
     rando_settings = get_rando_settings()
     return rando_settings["romhack_version"] in ["1.0_1", "0.3.1", "0.3", "0.2", "0.1"] if rando_settings is not None else False
 
-def get_rando_settings():
+def get_rando_settings() -> dict[str, Any] | None:
     return json.loads(open("rando_settings.json").read()) if os.path.exists("rando_settings.json") else None
 
 def require_kill_normal_enemy(can_kill_with_hook: bool = False, pit_available: bool = False):
@@ -30,6 +31,7 @@ def require_kill_normal_enemy(can_kill_with_hook: bool = False, pit_available: b
                 possible_items.append("Echo Hook")
             if rando_settings["logic"] == "medium":
                 possible_items.extend(["Bombs (10)", "Cane of Dreams", "Bombchus (10)"])
+                possible_items.extend(i[0] for i in require_item_that_spits_ember())
     return {"any": [(i, True if i == "conditional" else 1) for i in possible_items]}
 
 def require_generic_boss_and_miniboss_kill(can_use_bombs: bool = False):

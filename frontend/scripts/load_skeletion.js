@@ -3,8 +3,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Creates text for the Get Started button and a dialog above that.
 (function () {
     const el = document.getElementById('helloText'), box = document.getElementById('hello');
-    const txt = SBT('Cliquez sur le bouton ci-dessous pour commencer !',
-        'Hit the button below to get started!');
+    const txt = SBT(el.getAttribute("data-text-fr"), el.getAttribute("data-text-en"));
     const plain = txt.replace(/<[^>]+>/g, '');
     if (reduce) { el.innerHTML = txt; box.classList.add('done'); return; }
     let i = 0;

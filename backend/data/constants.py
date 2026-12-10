@@ -105,9 +105,5 @@ ISLANDS = {
         "group": 1,
         "link_starting_position": 0x42,
     },
-    "Eye of Insomnis": {
-        "room": 0xd9,
-        "group": 1,
-        "link_starting_position": 0x41,
-    },
+    # Not doing the final island cuz that will be used as go mode.
 }

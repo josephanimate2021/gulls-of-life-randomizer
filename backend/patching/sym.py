@@ -111,7 +111,7 @@ class sym():
                             arr.append(labels[l])
         return arr
 
-    def find_addr_end(self, bank, offset, index: int) -> GameboyAddress | None:
+    def find_addr_end(self, bank: str, offset: str, index: int) -> GameboyAddress:
         beginFindAddrEnd = False
         label = ""
         offsete = 0x00
@@ -127,16 +127,14 @@ class sym():
                 beginFindAddrEnd = True
         return GameboyAddress(banke, offsete + self.find("label", f"_sizeof_{label}")) if beginFindAddrEnd else None
 
-    def find_addr_before(self, bank, offset, index: int) -> GameboyAddress | None:
-        label = ""
+    def find_addr_before(self, bank, offset, index: int) -> GameboyAddress:
         offsete = 0x00
         banke = 0x00
-        for l, addr in self.get_labels().items():
+        for addr in self.get_labels().values():
             b, a = addr[index].__str__().split(":")
             if a == offset and b == bank:
                 return GameboyAddress(banke, offsete)
             else:
-                label = l
                 banke = addr[index].bank
                 offsete = addr[index].offset
-        return GameboyAddress(banke, offsete + self.find("label", f"_sizeof_{label}"))
+        return GameboyAddress(banke, offsete)
