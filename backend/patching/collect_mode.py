@@ -2,6 +2,7 @@ from .sym import sym
 from ..ap.patching.z80asm.Assembler import GameboyAddress
 from ..ap.patching.RomData import RomData
 from ..ap.patching.Util import simple_hex
+from .defines import DEFINES
 from ..data.locations import locations_data
 from ..data.logic.logic_predicates import get_rando_settings
 from ..data.constants import *
@@ -34,6 +35,7 @@ class CollectMode():
             if (
                 location_name not in patch_data["locations"]
                 or "treasure_spawn_mode" not in location_data
+                or ("randomized" in location_data and not location_data["randomized"]) # TODO: Verse sanity
             ):
                 continue
 
@@ -58,24 +60,40 @@ class CollectMode():
 
             self.locations[location_name] = location_data
 
-    def find_empty_itemids(self, rom: RomData) -> dict[int, list[bool]]:
-        empty_treasures = {}
-        addr = copy(self.treasureData_addr)
-        addr_end = self.parsed_sym.find_addr_end(self.tbank, self.toffset, 0)
-        itemid = 0
-        exclude_itemids = [0x00, 0x02, 0x09, 0x0b, 0x1d, 0x29, 0x58] # Ids of an item that cannot be included
-        while addr.address_in_rom() < addr_end.address_in_rom():
-            item_bytes = rom.read_bytes(addr.address_in_rom(), 4)
-            print(hex(itemid), [hex(int(i)) for i in item_bytes])
-            if itemid not in exclude_itemids and itemid not in self.ocupied_empty_itemids:
-                if item_bytes[0] == 0x80 and item_bytes[1:] == [0x00, 0x00, 0x00]: # Empty pointer
-                    empty_treasures[itemid] = True
-                elif item_bytes == [0x00, 0x00, 0xff, 0x00]: # Empty item
-                    empty_treasures[itemid] = False
-            addr += 4
-            itemid += 1
-        return empty_treasures
-        
+    def find_empty_itemids(self, type: str) -> dict[int, list[bool]]:
+        unused_treasures = {
+            "inventory": [0x10, 0x14, 0x18, 0x1f],
+            "subscreen1": [0x35, 0x47, 0x57, 0x56, 0x5f],
+            "upgrade": [0x60]
+        }
+        unused_treasures["inventory"].extend(i for i in range(0x1a, 0x1d))
+        unused_treasures["subscreen1"].extend(i for i in range(0x38, 0x41))
+        allowed_ids = []
+        for i in unused_treasures[type]:
+            if [i, 0x00] not in self.ocupied_empty_itemids:
+                allowed_ids.append(i)
+        return allowed_ids
+
+    def modify_item_data(self, item_id: int, old_item_bytes: list[bytearray], rom: RomData, item_ids: list[int]):
+        # STEP 1: Overwrite the empty treasure data first.
+        item_addr = GameboyAddress(self.treasureData_addr.bank, self.treasureData_addr.offset + find_address_for_param_helper(item_id, 0))
+        rom.write_bytes(item_addr.address_in_rom(), old_item_bytes)
+
+        # STEP 2: modify the treasureDisplayData table (this is important, because if we don't do this step, then our item won't show up correctly in link's inventory)
+        treasureDisplayData_labels: dict[int, str] = {
+            0x41: "trade",
+        }
+        treasureDisplayDataAddr_old = self.parsed_sym.find("label", f"treasureDisplayData_{treasureDisplayData_labels[item_ids[0]] if item_ids[0] in treasureDisplayData_labels else 'standard'}")[0]
+        treasureDisplayDataAddr_new = self.parsed_sym.find("label", "treasureDisplayData_standard")[0]
+        old_display_data = rom.read_bytes(treasureDisplayDataAddr_old.address_in_rom() + find_address_for_param_helper(item_ids[1] if item_ids[0] in treasureDisplayData_labels else item_ids[0], 0, 7), 7)
+        rom.write_bytes(treasureDisplayDataAddr_new.address_in_rom() + find_address_for_param_helper(item_id, -1, 7), old_display_data[1:5]) # Write new sprite data.
+        rom.write_byte(treasureDisplayDataAddr_new.address_in_rom() + find_address_for_param_helper(item_id, -6, 7), old_display_data[6]) # Write new text data.
+
+        # Final step: return stuff.
+        self.ocupied_empty_itemids.append([item_id, 0x00])
+        DEFINES[f"TREASURE_{simple_hex(item_ids[0])}_{simple_hex(item_ids[1])}"] = f"${simple_hex(item_id)}"
+        return [item_id, 0x00]
+
     def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
         item_name = self.patch_data["locations"][location_name]
         item_ids = get_item_id_and_subid(item_name)
@@ -93,28 +111,35 @@ class CollectMode():
         if item_bytes[0] == 0x80: # 0x80 is a pointer that goes to an address.
             offset = simple_hex(item_bytes[2]) + simple_hex(item_bytes[1])
             addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
-            print(item_name, item_ids[0] == 0x05 or item_ids[0] == 0x41)
-
-            if item_ids[0] in [
+            item_id_limits = [
                 0x05, # Swords have different levels, so we must keep the same subid.
                 0x0a, # And echo hook
                 0x17, # Roc's Cape as well.
-                0x01 # And shield
-            ]:
+                0x01, # And shield
+                0x16, # Power bracelet to prevent getting another level (unneeded in this game)
+            ]
+            if get_rando_settings()["romhack_version"] == "1.0_2":
+                item_id_limits.append(0x41)
+
+            if item_ids[0] in item_id_limits:
                 addr += find_address_for_param_helper(item_ids[1], 0)
                 self.existing_item_collect_subids[location_name] = item_ids[1]
+                self.write_spawn_mode(rom.read_byte(addr.address_in_rom()), addr, spawn_mode, rom, location_name)
                 return item_ids
 
-            if item_ids[0] == 0x41 and get_rando_settings()["romhack_version"] == "dev" and False: # We need to change some item ids of all trade items in order to not cause conflict with them.
-                new_ids = self.find_empty_itemids(rom)
+            if item_ids[0] in [0x41] and get_rando_settings()["romhack_version"] == "dev": # We need to change some item ids of all trade items in order to not cause conflict with them.
+                new_ids = self.find_empty_itemids("subscreen1")
+                print([hex(i) for i in new_ids], item_name)
                 if len(new_ids) > 0:
-                    id_to_use = random.choice(list(new_ids.keys()))
-                    new_addr = GameboyAddress(self.treasureData_addr.bank, self.treasureData_addr.offset + find_address_for_param_helper(id_to_use, 0))
-                    new_bytes = rom.read_bytes(new_addr.address_in_rom(), 4)
-                    if new_ids[id_to_use]: # Item is a pointer.
-                        pass
-                    else:
-                        self.modify_item_data(id_to_use, new_addr, item_bytes)
+                    addr += find_address_for_param_helper(item_ids[1], 0)
+                    item_bytes1 = rom.read_bytes(addr.address_in_rom(), 4)
+                    for s in range(0x00, 0x70, 0x10):
+                        for g in range(0x04):
+                            for h in range(0x00, 0x09, 0x08):
+                                if (s + g + h) == item_bytes1[0]:
+                                    item_bytes1[0] = (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG)
+                                    id_to_use = random.choice(new_ids)
+                                    return self.modify_item_data(id_to_use, item_bytes1, rom, item_ids)
 
 
             

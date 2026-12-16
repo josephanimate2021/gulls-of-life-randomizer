@@ -1,5 +1,5 @@
 from .items_classification import ItemClassification
-from .logic.logic_predicates import get_rando_settings()
+from .logic.logic_predicates import get_rando_settings
 
 ITEMS_DATA = {
     #   "No Item": {
@@ -11,17 +11,16 @@ ITEMS_DATA = {
     "Shield": {
         'classification': ItemClassification.useful,
         'id': 0x01,
-        'subid': 0x01,
-        'hidden': True
+        'subid': 0x01
     },
     "Bombs (10)": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x03
     },
     "Sword": {
         'classification': ItemClassification.progression,
         'id': 0x05,
-        'subid': 0x00 if get_rando_settings() is None else int(get_rando_settings()["sword_level"])
+        'subid': 0x00 if get_rando_settings() is None else int(get_rando_settings()["starting_sword_level"])
     },
     "Master Sword": {
         'classification': ItemClassification.progression,
@@ -29,7 +28,7 @@ ITEMS_DATA = {
         'subid': 0x02
     },
     "Spinning Boomerang": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x06,
     },
     "Lantern Of Dreams": {
@@ -59,11 +58,11 @@ ITEMS_DATA = {
         'id': 0x0d,
     },
     "Seed Shooter": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x0f
     },
     "Hourglass": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression, # Not sure if this will become useful someday. But I'm not making this a filler since that treasure is empty on older versions.
         'id': 0x14,
     },
     "Shovel": {
@@ -71,11 +70,15 @@ ITEMS_DATA = {
         'id': 0x15
     },
     "Power Bracelet": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x16,
     },
+    "Feather": {
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'id': 0x17
+    },
     "Roc's Cape": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x17,
         'subid': 0x03
     },
@@ -155,19 +158,17 @@ ITEMS_DATA = {
         'subid': 0x01
     },
     "Zora's Flippers": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x2e,
         'subid': 0x01,
-        'hidden': True
     },
     "Mermaid Suit": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x4a
     },
     "Potion": {
         'classification': ItemClassification.filler,
-        'id': 0x2f,
-        'hidden': True
+        'id': 0x2f
     },
 
     #"Small Key (Maku Path)": {
@@ -183,14 +184,12 @@ ITEMS_DATA = {
     "Small Key (Toy Chest)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x02,
-        'hidden': True
+        'subid': 0x02
     },
     "Small Key (Murmuring Reef)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x03,
-        'hidden': True
+        'subid': 0x03
     },
     "Small Key (Sleeping Forge)": {
         'classification': ItemClassification.progression,
@@ -283,8 +282,7 @@ ITEMS_DATA = {
     "Boss Key (Murmuring Reef)": {
         'classification': ItemClassification.progression,
         'id': 0x31,
-        'subid': 0x03,
-        'hidden': True
+        'subid': 0x03
     },
     "Boss Key (Sleeping Forge)": {
         'classification': ItemClassification.progression,
@@ -323,8 +321,7 @@ ITEMS_DATA = {
     "Compass (Murmuring Reef)": {
         'classification': ItemClassification.filler,
         'id': 0x32,
-        'subid': 0x03,
-        'hidden': True
+        'subid': 0x03
     },
     "Compass (Sleeping Forge)": {
         'classification': ItemClassification.filler,
@@ -366,22 +363,26 @@ ITEMS_DATA = {
     "Dungeon Map (Sleeping Forge)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x04
+        'subid': 0x04,
+        'hidden': True
     },
     "Dungeon Map (Echo Cathedral)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x05
+        'subid': 0x05,
+        'hidden': True
     },
     "Dungeon Map (Sky Spiral)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x06
+        'subid': 0x06,
+        'hidden': True
     },
     "Dungeon Map (Frost Palace)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x07
+        'subid': 0x07,
+        'hidden': True
     },
 
     "Gasha Seed": {
@@ -398,18 +399,33 @@ ITEMS_DATA = {
 
     # TODO: Trade Items (if any)
     "Sir Cork": {
-        'classification': ItemClassification.useful, # Not actually needed, but in the vanila game you would probably think that this is the only item that allowed you to dream on jingle island after giving the item to lila.
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x41,
-        'subid': 0x0c
     },
     "Letter In A Bottle": {
-        'classification': ItemClassification.useful,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x41,
         'subid': 0x01
     },
     "Painting": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x41,
         'subid': 0x02
     },
+
+    "Cathedral Key": {
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'id': 0x42
+    }
 }
+
+VERSES = []
+
+for i in range(8):
+    verse = f"Verse #{i + 1}"
+    ITEMS_DATA[verse] = {
+        'classification': ItemClassification.progression,
+        'id': 0x40,
+        'subid': i
+    }
+    VERSES.append(verse)

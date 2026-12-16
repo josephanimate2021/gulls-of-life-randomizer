@@ -26,7 +26,7 @@ class ObjectModifier():
         self.group0Map00ObjectDataAddr = self.parsed_sym.find("label", "group0Map00ObjectData")[0]
         self.eob = self.bank_caves.copy()[self.group0Map00ObjectDataAddr.bank]
 
-        self.supported_count_for_objects: list[int] = [ # 0fx0 - 0xff
+        self.supported_count_for_objects: list[int] = [ # 0xf0 - 0xff
             1,
             2, 4,
             2,
@@ -44,7 +44,6 @@ class ObjectModifier():
             0
         ]
         self.valid_obj_firstbytes = [(0xf0 + i) for i in range(len(self.supported_count_for_objects)) if self.supported_count_for_objects[i] is not None]
-        self.pointer_objects = [(0xf3 + i) for i in range(3)]
         self.objects_that_support_1_more_first_then_init = [0xf7, 0xfa]
         self.ignore_first_byte = False
 
@@ -141,6 +140,7 @@ class ObjectModifier():
             rom (RomData | None): RomData class with the gbc rom in there that will help with reading the exising objects inside a room.
             ending_byte (int): The byte to use to end the object.
             fit_over_asm_code (bool): When true, all of the new code will be overwritten ontop of the existing code.
+            fit_over_existing_object (bool): When true, new bytes will write over existing objects.
         """
 
         assert (not fit_over_existing_bytes and rom == None) or (fit_over_existing_bytes and rom != None), "The last 2 parameters were used incorrectly."
@@ -168,7 +168,7 @@ class ObjectModifier():
             code = preloadCode[:len(preloadCode) - 7] + "\n"
         self.ignore_first_byte = False if not fit_over_asm_code else self.ignore_first_byte
         last_byte = 0x00
-        if addr_end.offset != addr.offset:
+        if addr_end.offset != addr.offset and len(code) == 0:
             if fit_over_existing_bytes:
                 data = rom.read_bytes(addr.address_in_rom(), addr_end.address_in_rom() - addr.address_in_rom())
                 c = 0

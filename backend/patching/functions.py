@@ -94,20 +94,74 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 
         if patch_data["romhack_version"] == "dev":
             fill_burried_heart_loc(parsed_sym, asm_code)
+            fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
             fill_hideandseek_loc(parsed_sym, asm_code)
             fill_diving_minigame_locs(parsed_sym, asm_code)
+            change_lila_tradeitem(parsed_sym, asm_code)
+            fill_red_goron_loc(parsed_sym, asm_code)
+            fill_red_hardhat_worker_loc(parsed_sym, asm_code)
+            fill_graveyard_grandma_loc(parsed_sym, asm_code)
+            fill_graveyard_buriedKey_loc(parsed_sym, asm_code)
+            fill_graveyard_old_man(parsed_sym, asm_code)
+            fill_mother_plume_loc(parsed_sym, asm_code)
+            change_subscreen(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
 
-def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
+def change_subscreen(parsed_sym: sym, asm_code: dict):
+    apply_asm_code(parsed_sym, asm_code, "subscreen1TreasureData", (
+        "; This is a list of treasures that are displayed on subscreen 1 if the player has them.\n"
+        ";   b0: treasure index\n"
+        ';   b1: "position" to draw the treasure at\n'
+        ";   b2: the slot index this treasure occupies\n"
+
+        "; Row 1\n"
+		"db TREASURE_FLIPPERS,			$01, $00\n"
+		"db TREASURE_MERMAID_SUIT,		$01, $00\n"
+		"db TREASURE_POTION,			$04, $01\n"
+		"db TREASURE_41_00,			$07, $02\n"
+		"db TREASURE_EMPTY_BOTTLE,		$0a, $03\n"
+		"db TREASURE_41_01,		$1a, $03\n"
+		"db TREASURE_41_02,			$0a, $03\n"
+		"db TREASURE_TOKAY_EYEBALL,		$0a, $03\n"
+		"db TREASURE_MAKU_SEED,			$0a, $03\n"
+		"db TREASURE_GASHA_SEED,			$0d, $04\n"
+
+		"; Row 2\n"
+		"db TREASURE_GRAVEYARD_KEY,		$31, $05\n"
+		"db TREASURE_CHEVAL_ROPE,		$34, $06\n"
+		"db TREASURE_RICKY_GLOVES,		$34, $06\n"
+		"db TREASURE_ISLAND_CHART,		$34, $06\n"
+		"db $00,		$34, $06\n"
+		"db TREASURE_SCENT_SEEDLING,		$37, $07\n"
+		"db TREASURE_TUNI_NUT,			$37, $07\n"
+		"db TREASURE_BOMB_FLOWER,		$27, $07\n"
+		"db TREASURE_BOMB_FLOWER_LOWER_HALF,	$47, $07\n"
+		"db TREASURE_CROWN_KEY,			$37, $07\n"
+		"db TREASURE_BROTHER_EMBLEM,		$3a, $08\n"
+		"db TREASURE_SLATE,			$3d, $09\n"
+
+		"; Row 3\n"
+		"db TREASURE_LAVA_JUICE,			$61, $0a\n"
+		"db TREASURE_GORON_LETTER,		$61, $0a\n"
+		"db TREASURE_MERMAID_KEY,		$61, $0a\n"
+		"db TREASURE_ROCK_BRISKET,		$64, $0b\n"
+		"db TREASURE_GORON_VASE,			$64, $0b\n"
+		"db TREASURE_GORONADE,			$64, $0b\n"
+		"db TREASURE_OLD_MERMAID_KEY,		$64, $0b\n"
+		"db TREASURE_LIBRARY_KEY,		$67, $0c\n"
+		"db TREASURE_BOOK_OF_SEALS,		$6a, $0d\n"
+		"db TREASURE_RING,			$6d, $0e\n"
+		"db $00"
+    ))
+
+def fill_bottle_loc(parsed_sym: sym, asm_code: dict):
     # Ensure that the bottle always stays on shore.
-    bottleAddr = parsed_sym.find("label", "bottle")[0]
-    bank, offset = bottleAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = (
+    apply_asm_code(parsed_sym, asm_code, "bottle", (
         "ld e,$44\n" # Interaction.state
         "ld a,(de)\n"
         "or a\n"
@@ -141,51 +195,236 @@ def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
         "ld bc,locations.letterInBottle\n"
         "call giveTreasureAtLink\n" # Convient function the creator placed in for us. No need to make one ourselves.
         "jp interactionDelete"
+    ))
+
+def fill_tradebottle_loc(parsed_sym: sym, asm_code: dict):
+    new_tradeitem_label = 'TREASURE_41_01'
+    if new_tradeitem_label not in DEFINES:
+        DEFINES[new_tradeitem_label] = "$00"
+    code_stuff = []
+
+    # Redirect gspard's idle call to my custom function.
+    gaspardAddr = parsed_sym.find("label", "gaspard")[0]
+    bank = gaspardAddr.__str__().split(":")[0]
+    code_stuff.append(["gaspard", (
+        "ld e,$44\n"
+        "ld a,(de)\n"
+        "rst 00\n"
+        "dw npcInit\n"
+        "dw gaspardIdleCustomFunction\n"
+        "dw npcWaitText\n"
+        "dw gaspard@gift"
+    )])
+
+    # Change gaspard's code to only require the new tradeitem treasure instead of the normal tradeitem treasure.
+    asm_code[f"{bank}//gaspardIdleCustomFunction"] = (
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "ld bc,$5a73\n"
+        "jr nz,@say\n"
+        f"ld a,{new_tradeitem_label}\n"
+        "call checkTreasureObtained\n"
+        "ld bc,$5a71\n"
+        "jr nc,@say\n"
+        "ld a,$03\n"
+        "ld bc,$5a72\n"
+        "jp npcSay\n"
+    "@say:\n"
+        "ld a,$02\n"
+        "jp npcSay"
     )
 
-    # Now it's gaspard's turn.
-    gaspardAddr = parsed_sym.find("label", "gaspard@gift")[0]
-    bank, offset = gaspardAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = (
+    # Make gaspard give a new treasure.
+    code_stuff.append(["gaspard@gift", (
         "ld a,(wTextIsActive)\n"
         "or a\n"
         "ret nz\n"
-        "ld a,TREASURE_TRADEITEM\n"
+        f"ld a,{new_tradeitem_label}\n"
         "call loseTreasure\n"
-        "ld bc,locations.bottleTrade\n"
-        "call giveTreasureAtLink\n"
-        "xor a\n"
-        "ld (wDisabledObjects),a\n"
-        "ld e,$44\n"
-        "inc a\n"
-        "ld (de),a\n"
-        "ret"
-    )
-    pass
+        "ld bc,locations.bottleTrade"
+    )])
+
+    # Apply code
+    apply_all_asm_codes(parsed_sym, asm_code, code_stuff)
 
 def fill_hideandseek_loc(parsed_sym: sym, asm_code: dict):
-    twinsGiftAddr = parsed_sym.find("label", "twins@gift")[0]
-    bank, offset = twinsGiftAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = (
+    apply_asm_code(parsed_sym, asm_code, "twins@gift", (
         "ld a,(wTextIsActive)\n"
         "or a\n"
         "ret nz\n"
         "call getThisRoomFlags\n"
-        "and $20\n"
+        "set 5,(hl)\n"
         "ld bc,locations.twinsMinigame\n"
         "call giveTreasureAtLink\n"
+        # TODO: Figure out ring implementation. For now, have the twins give link a normal treasure.
         "xor a\n"
         "ld (wDisabledObjects),a\n"
         "ld e,$44\n"
         "inc a\n"
         "ld (de),a\n"
         "ret"
-    )
+    ))
+
+def fill_red_goron_loc(parsed_sym: sym, asm_code: dict):
+    new_tradeitem_label = 'TREASURE_41_02'
+    if new_tradeitem_label not in DEFINES:
+        DEFINES[new_tradeitem_label] = "$00"
+    code_stuff = []
+
+    # Force the red goron to check for a roomflag and new treasure instead of the power bracelet and tradeitem.
+    code_stuff.append(["brasia@idle", (
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "ld bc,$5a83\n"
+        "jr nz,@say\n"
+        f"ld a,{new_tradeitem_label}\n"
+        "call checkTreasureObtained\n"
+        "ld bc,$5a81\n"
+        "jr nc,@say\n"
+        "ld a,$03\n"
+        "ld bc,$5a82\n"
+        "jp npcSay\n"
+    "@say:\n"
+        "ld a,$02\n"
+        "jp npcSay"
+    )])
+
+    # Make the red goron give the user a normal treasure.
+    code_stuff.append(["brasia@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        f"ld a,{new_tradeitem_label}\n"
+        "call loseTreasure\n"
+        "ld bc,locations.brasiaGift"
+    )])
+
+    # Apply code
+    apply_all_asm_codes(parsed_sym, asm_code, code_stuff)
+
+def fill_red_hardhat_worker_loc(parsed_sym: sym, asm_code: dict):
+    code_suff = []
+
+    # Ensure that pinceau (in a dream) checks for an item roomflag and not tradeitem stats to prevent him from doing the same item give action again.
+    code_suff.append(["dreamPainter@idle", (
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "ld bc,$5a87\n"
+        "jr nz,@say\n"
+        "ld a,($c819)\n"
+        "and PAINT_ALL\n"
+        "cp PAINT_ALL\n"
+        "ld bc,$5b6a\n"
+        "jr nz,@say\n"
+        "ld a,$03\n"
+        "ld bc,$5a86\n"
+        "jp npcSay\n"
+    "@say:\n"
+        "ld a,$02\n"
+        "jp npcSay"
+    )])
+
+    # Same thing for the one in the real world.
+    code_suff.append(["painter@idle", (
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "ld a,(wEssencesObtained)\n"
+        "and $08\n"
+        "ld bc,$5a85\n"
+        "jr nz,@say\n"
+        "ld a,($c719)\n"
+        "and $20\n"
+        "ld bc,$5b70\n"
+        "jr nz,@say\n"
+        "ld a,($c819)\n"
+        "and PAINT_ALL\n"
+        "ld bc,$5a84\n"
+        "jr z,@say\n"
+        "cp PAINT_ALL\n"
+        "ld bc,$5b69\n"
+        "jr z,@say\n"
+        "ld bc,$5b66\n"
+        "bit 1,a\n"
+        "jr z,@say\n"
+        "inc c\n"
+        "bit 2,a\n"
+        "jr z,@say\n"
+        "inc c\n"
+    "@say:\n"
+        "ld a,$02\n"
+        "jp npcSay"
+    )])
+
+    # Have pinceau give link a normal treasure.
+    code_suff.append(["dreamPainter@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld bc,locations.dreamPainterGift"
+    )])
+
+    # Append code
+    apply_all_asm_codes(parsed_sym, asm_code, code_suff)
 
 def fill_diving_minigame_locs(parsed_sym: sym, asm_code: dict):
-    fosseTreasureAddr = parsed_sym.find("label", "fosseTreasure")[0]
-    bank, offset = fosseTreasureAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = (
+    code_stuff = []
+
+    # Have the surf instructor not check for anything.
+    code_stuff.append(["surfInstructor@idle", "nop\nnop\nnop"])
+
+    # Don't check for the max depth.
+    code_stuff.append(["fosseAir@init", (
+        "call interactionIncState\n"
+        "ld l,$46\n" # Interaction.counter1
+        "ld (hl),FOSSE_FRAMES\n"
+        "nop"
+    )])
+
+    # Modify the fosse timer in the breathe section of fosseAir.
+    fosseAirBreatheAddr = parsed_sym.find("label", "fosseAir@breathe")[0]
+    bank, offset = fosseAirBreatheAddr.__str__().split(":")
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld a,($0000)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld a,($0001)\n"
+        "and $81\n"
+        "ret nz\n"
+        "ld a,($0002)\n"
+        "cp $00\n"
+        "jr nz,@stuff1\n"
+        "ld a,($0003)\n"
+        "cp $0c\n"
+        "jr nc,@stuff1\n"
+        "ld a,($0004)\n"
+        "and $01\n"
+        "jr nz,@stuff2\n"
+        "ld a,$0c\n"
+        "ld ($0005),a\n"
+        "jr @stuff1\n"
+    "@stuff2:\n"
+        "call $0006\n"
+        "jp $0007\n"
+    "@stuff1:\n"
+        "call $0008\n"
+        "ret nz"
+    )))
+    fake_assembler.compile_all()
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) + len(fake_assembler.blocks[0].byte_array), 4)}/"] = "ld (hl),FOSSE_FRAMES"
+
+    # Make mutiple standing fosse treasures random items.
+    code_stuff.append(["fosseTreasure", (
         "ld e,$44\n"
         "ld a,(de)\n"
         "or a\n"
@@ -246,12 +485,17 @@ def fill_diving_minigame_locs(parsed_sym: sym, asm_code: dict):
         "ld l,$4d\n"
         "ld (hl),a\n"
         "ret"
-    )
+    )])
+
+    # Make the master sword interaction check for an item roomflag instead of sword level.
+    code_stuff.append(["masterSword@init", (
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "jp nz,interactionDelete"
+    )])
 
     # Make adjustments to the master sword code to give a normal treasure instead.
-    masterSwordAddr = parsed_sym.find("label", "masterSword@idle")[0]
-    bank, offset = masterSwordAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = (
+    code_stuff.append(["masterSword@idle", (
         "call objectCheckCollidedWithLink\n"
         "jr c,@giveTreasure\n"
         "call npcCheckTalk\n"
@@ -266,7 +510,68 @@ def fill_diving_minigame_locs(parsed_sym: sym, asm_code: dict):
         "call objectUnmarkSolidPosition\n"
         "ld bc,locations.divingGameGift4\n"
         "jp giveTreasureAtLink"
-    )
+    )])
+
+    # Append code
+    apply_all_asm_codes(parsed_sym, asm_code, code_stuff)
+
+def change_lila_tradeitem(parsed_sym: sym, asm_code: dict):
+    code_stuff = []
+    new_tradeitem_label = "TREASURE_41_00"
+    if new_tradeitem_label not in DEFINES:
+        DEFINES[new_tradeitem_label] = "TREASURE_NONE"
+
+    # Step 1, change the treasure to be our modified tradeitem.
+    code_stuff.append(["lila@idle", (
+        "ld a,(wEssencesObtained)\n"
+        "and $02\n"
+        "jr nz,@beginTalking\n"
+        "ld a,$59 ; GLOBALFLAG_BALLADE_LILA_ASLEEP\n"
+        "call checkGlobalFlag\n"
+        "jr z,@beginTalking\n"
+        "call objectCreatePuff\n"
+        "jp interactionDelete\n"
+    "@beginTalking:\n"
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "ld a,(wEssencesObtained)\n"
+        "and $02\n"
+        "ld bc,$5a6e\n"
+        "jr nz,@say\n"
+        "ld a,$59\n"
+        "call checkGlobalFlag\n"
+        "ld bc,$5a5c\n"
+        "jr nz,@say\n"
+        f"ld a,{new_tradeitem_label}\n"
+        "call checkTreasureObtained\n"
+        "jr nc,@sad\n"
+        "ld a,$03\n"
+        "ld bc,$5a5a\n"
+        "jp npcSay\n"
+    "@sad:\n"
+        "ld bc,$5a59\n"
+    "@say:\n"
+        "ld a,$02\n"
+        "jp npcSay"
+    )])
+
+    # Step 2, loose the modified tradeitem
+    code_stuff.append(["lila@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        f"ld a,{new_tradeitem_label}\n"
+        "call loseTreasure\n"
+        "ld a,$59\n"
+        "call setGlobalFlag\n"
+        "ld a,$04\n"
+        "ld bc,$5a5b\n"
+        "jp npcSay"
+    )])
+
+    # Append code
+    apply_all_asm_codes(parsed_sym, asm_code, code_stuff)
 
 def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
     burriedHeartAddr = parsed_sym.find("label", "buriedHeart@watch")[0]
@@ -288,6 +593,97 @@ def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
     offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
     asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.buriedHeart"
 
+def fill_graveyard_grandma_loc(parsed_sym: sym, asm_code: dict):
+    # Make the grandma give link a normal treasure
+    apply_asm_code(parsed_sym, asm_code, "grandma@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "call getThisRoomFlags\n"
+        "set 5,(hl) ; ROOMFLAG_ITEM\n"
+        "ld bc,locations.grandmaAtGraveyard"
+    ))
+
+def fill_graveyard_old_man(parsed_sym, asm_code: dict):
+    # Make the old man check an item flag instead of the shovel being obtained.
+    apply_asm_code(parsed_sym, asm_code, "gravedigger@idle", (
+        'call interactionAnimateAsNpc\n'
+        'call npcCheckTalk\n'
+        'ret z\n'
+        'call getThisRoomFlags\n'
+        'and $20\n'
+        'ld bc,$5a93\n'
+        'jr nz,@say\n'
+        'ld a,$03\n'
+        'ld bc,$5a92\n'
+        'jp npcSay\n'
+    '@say:\n'
+        'ld a,$02\n'
+        'jp npcSay'
+    ))
+
+    # And then have him give link a treasure.
+    apply_asm_code(parsed_sym, asm_code, "gravedigger@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld bc,locations.graveyardOldManGift"
+    ))
+
+def fill_mother_plume_loc(parsed_sym, asm_code: dict):
+    # Make mother plume check an item flag instead of the feather being obtained.
+    apply_asm_code(parsed_sym, asm_code, "motherPlume@idle", (
+        'call interactionAnimateAsNpc\n'
+        'call npcCheckTalk\n'
+        'ret z\n'
+        'call getThisRoomFlags\n'
+        'and $20\n'
+        'ld bc,$5ab7\n'
+        'ld a,$02\n'
+        'jp nz,npcSay'
+    ))
+
+    # And then have her give link a treasure.
+    apply_asm_code(parsed_sym, asm_code, "motherPlume@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld bc,locations.motherPlumeGift"
+    ))
+
+def fill_graveyard_buriedKey_loc(parsed_sym: sym, asm_code: dict):
+    # Make the buried key behave like the buried heartpiece at mist island for the correct item text to show up (including sprite)
+    apply_asm_code(parsed_sym, asm_code, "buriedKey", (
+        "ld e,$44\n"
+        "ld a,(de)\n"
+        "or a\n"
+        "jr nz,@watch\n"
+        "call getThisRoomFlags\n"
+        "bit 6,a\n"
+        "jp nz,interactionDelete\n"
+        "call interactionIncState\n"
+        "call objectGetTileAtPosition\n"
+        "ld e,$70 ; Interaction.var30\n"
+        "ld (de),a\n"
+        "ret\n"
+
+    "@watch:\n"
+        "call objectGetTileAtPosition\n"
+        "ld b,a\n"
+        "ld e,$70\n"
+        "ld a,(de)\n"
+        "cp b\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "set 6,(hl)\n"
+        "ld a,SND_SOLVEPUZZLE\n"
+        "call playSound\n"
+        "ld bc,locations.graveyardBuriedKey\n"
+        "call createTreasure\n"
+        "jp nz,interactionDelete\n"
+        "call objectCopyPosition\n"
+        "jp interactionDelete\n"
+    ))
 
 def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
     bossItemTable = []
@@ -319,9 +715,7 @@ def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
         "pop hl\n"
         "ret"
     )
-    spawnHeartContainerAddr = parsed_sym.find("label", "spawnHeartContainer")[0]
-    bank, offset = spawnHeartContainerAddr.__str__().split(":")
-    asm_code[f"{bank}/{offset}/"] = "db asm15\ndw spawnBossItem"
+    apply_asm_code(parsed_sym, asm_code, "spawnHeartContainer", "db asm15\ndw spawnBossItem")
 
 
 def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
@@ -366,7 +760,6 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
     if patch_data["vanilaize_rom"]:
         pass
     if not patch_data["show_ballade_cutscenes"]:
-        rooms_for_applyflag40 = [] # for cutscenes with INTERAC_MARINE (and a few others)
         if patch_data["romhack_version"] != "prototype":
             # Change the condition to check for an always set global flag instead of a room flag for the first time marin interaction in a dream.
             marineHumanScriptAddr = parsed_sym.find("label", "marineHumanScript")[0]
@@ -381,33 +774,28 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 if patch_data["romhack_version"] in ["dev"]:
                     arr.extend(["praise", "dreamComment"])
                 for s in arr: # Same thing with the praise block
-                    praiseAddr = parsed_sym.find("label", s)[0]
-                    bank, offset = praiseAddr.__str__().split(":")
-                    asm_code[f"{bank}/{offset}/"] = "jp interactionDelete"
+                    apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 
-
-                marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript@go")[0]
-                bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
-
+                label = "marineToBeContinuedScript@go"
                 if not settings_copy["open_all_islands"]:
-
                     # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
-                    asm_code[f"{bank}/{offset}/"] = (
+                    apply_asm_code(parsed_sym, asm_code, label, (
                         "db orroomflag,$40\n"
                         "db setglobalflag,$50\n" # GLOBALFLAG_BALLADE_RAFT
                         "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2"
                         "db scriptend"
-                    )
+                    ))
+                    if patch_data["romhack_version"] in ["dev"]:
+                        obj_modifier.modify_objects_in_room(0x1aa, [[0xf2, 0xeb, 0x12, 0x08, 0x08]])
                 else:
-                    asm_code[f"{bank}/{offset}/"] = (
-                        "db orroomflag,$40\n" # Still setting roomflag 40 anyway for tracking purposes.
+                    # Skips all text
+                    apply_asm_code(parsed_sym, asm_code, label, (
+                        "db orroomflag,$40\n" # Still setting roomflag 40 anyway for tracking purposes and to ensure the cutscene won't trigger again.
                         "db scriptend"
-                    )
+                    ))
 
                     # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
-                    marineBeachScriptAddr = parsed_sym.find("label", "marineBeachScript")[0]
-                    bank, offset = marineBeachScriptAddr.__str__().split(":")
-                    asm_code[f"{bank}/{offset}/"] = "\n".join([f"db setglobalflag,$5{i}" for i in range(7 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend"
+                    apply_asm_code(parsed_sym, asm_code, "marineBeachScript", "\n".join([f"db setglobalflag,$5{i}" for i in range(7 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend")
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
@@ -430,7 +818,6 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 )
 
                 if patch_data["romhack_version"] in ["dev"]:
-                    obj_modifier.modify_objects_in_room(0x1aa, [[0xf2, 0xeb, 0x12, 0x08, 0x08]])
                     # D3-D7
 
                     # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
@@ -445,24 +832,20 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                                 f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
                                 f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
                             ) if not settings_copy["open_all_islands"] else ""
-                            f"db $0{ENDINGS_ENUM.index('END_DONE')}"
-                        )
+                        ) + f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
 
-                #set_room_flags(0x40, rooms_for_applyflag40, rom_flags)
             else:
                 # Cancels the d1 ending sequence.
-                marineToBeContinuedScriptGoAddr = parsed_sym.find("label", "marineToBeContinuedScript")[0]
-                bank, offset = marineToBeContinuedScriptGoAddr.__str__().split(":")
-                asm_code[f"{bank}/{offset}/"] = "db scriptend"
+                apply_asm_code(parsed_sym, asm_code, "marineToBeContinuedScript", "db scriptend")
 
             if patch_data["romhack_version"] not in ["0.3.1", "0.3"]: # Remove the jack dialog from the game.
                 marineHumanScriptAddr = parsed_sym.find("label", "marineJackScript")[0]
                 bank, offset = marineHumanScriptAddr.__str__().split(":")
                 asm_code[f"{bank}/{simple_hex(int(offset, 16) + 1, 4)}/"] = "db scriptend"
-
-    obj_modifier.modify_objects_in_room(0x1aa, [[0xf1, 0x4f, 0x00]], patch_data["show_ballade_cutscenes"], fit_over_asm_code=True, rom=rom_data if patch_data["show_ballade_cutscenes"] else None)
+    write_over_rombytes = patch_data["show_ballade_cutscenes"] or patch_data["open_all_islands"]
+    obj_modifier.modify_objects_in_room(0x1aa, [[0xf1, 0x4f, 0x00]], write_over_rombytes, fit_over_asm_code=True, rom=rom_data if write_over_rombytes else None)
     set_impa_script(parsed_sym, asm_code)
 
 def set_impa_script(parsed_sym: sym, asm_code: dict):
@@ -558,7 +941,26 @@ def set_room_flags(flag: int, rooms: int | list[int], rom_flags: RomGlobalFlags)
             rom_flags.insert_code(f"ld (${simple_hex(startflag + room, 4)}),a")
         rom_flags.insert_code(f"ld a,${simple_hex(flag)}")
 
-def add_warp_to_start(parsed_sym: sym, asm_code: dict):
+def check_test_mode(rom_data: RomData, asm_code: dict, parsed_sym: sym, patch_data: dict):
+    if patch_data["test_mode"] and patch_data["romhack_version"] == "dev":
+        change_link_spawn(patch_data, rom_data, asm_code, parsed_sym, 0x03, 0x9f, x_pos=0x40)
+    else:
+        island_info = ISLANDS[patch_data["starting_island"]]
+        change_link_spawn(patch_data, rom_data, asm_code, parsed_sym, island_info["group"], island_info["room"], island_info["y_pos"], island_info["x_pos"])
+
+def change_link_spawn(patch_data: dict, rom_data: RomData, asm_code: dict, parsed_sym: sym, group: int = 0x01, room: int = 0xaa, y_pos: int = 0x40, x_pos: int = 0x20):
+    initialFileVariablesAddr = parsed_sym.find("label", "initialFileVariables")[0]
+    steps = [group, room, y_pos + 0x08, x_pos + 0x08]
+    x = x_pos >> 4
+    print(hex(x))
+    for i in range(8, 12):
+        print(i, simple_hex(steps[i - 8]))
+        rom_data.write_byte(initialFileVariablesAddr.address_in_rom() + find_address_for_param_helper(i, -1, 2), steps[i - 8])
+    add_warp_to_start(parsed_sym, asm_code, patch_data, group, room, y_pos + x)
+
+def add_warp_to_start(parsed_sym: sym, asm_code: dict, patch_data: dict, warp_group: int = 0x01, warp_room: int = 0xaa, warp_position: int = 0x42):
+    if patch_data["vanilaize_rom"]:
+        pass
     menuFadeAddr = parsed_sym.find("label", "menuStateFadeIntoMenu")[0]
     bank, offset = menuFadeAddr.__str__().split(":")
     offsetAsInt = int(f"0x{offset}", 0)
@@ -569,12 +971,12 @@ def add_warp_to_start(parsed_sym: sym, asm_code: dict):
         "cp BTN_B | BTN_A\n"
         "jr nz,@done\n"
         
-        "ld a,$01\n"
+        f"ld a,${simple_hex(warp_group)}\n"
         "set 7,a\n"
         "ld (wWarpDestGroup),a\n"
-        f"ld a,$aa        ; room ID\n"
+        f"ld a,${simple_hex(warp_room)}        ; room ID\n"
         "ld (wWarpDestRoom),a\n"
-        f"ld a,$42         ; Position in a room\n"
+        f"ld a,${simple_hex(warp_position)}         ; Position in a room\n"
         "ld (wWarpDestPos),a\n"
         "ld a,$05\n"
         "ld (wWarpTransition),a\n"

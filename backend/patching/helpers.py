@@ -1,4 +1,5 @@
 from ..data.items import ITEMS_DATA
+from .sym import sym
 
 # helper function that adds param2 to i unless stopped by my base case, which is helpful for finding the right rom address for a certain param in a table despite changes in the disasm code.
 def find_address_for_param_helper(lineNumber, param, param2 = 4, i=0,c=0) -> int:
@@ -24,3 +25,12 @@ def get_item_id_and_subid(item_name: str) -> list[int]:
 
 def using_onedungeon_version(patch_data: dict) -> bool:
     return patch_data["romhack_version"] in ["1.0_1.1", "1.0_1", "0.3.1", "0.3", "0.2", "0.1"]
+
+def apply_asm_code(parsed_sym: sym, asm_code: dict, label: str, code: str):
+    addr = parsed_sym.find("label", label)[0]
+    bank, offset = addr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = code
+
+def apply_all_asm_codes(parsed_sym: sym, asm_code: dict, arr: list):
+    for a in arr:
+        apply_asm_code(parsed_sym, asm_code, a[0], a[1])

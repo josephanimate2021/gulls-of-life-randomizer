@@ -73,37 +73,44 @@ ISLANDS = {
     "Mist Island": {
         "room": 0xaa,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Jingle Hamlet": {
         "room": 0x11,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Lagoon of Vows": {
         "room": 0x07,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Ember Peak": {
         "room": 0x28,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Isle of Echoes": {
         "room": 0x52,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Nest of Winds": {
-        "room": 0x67,
+        "room": 0x48,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     "Isle of the Great Sleep": {
         "room": 0xb1,
         "group": 1,
-        "link_starting_position": 0x42,
+        "x_pos": 0x20,
+        "y_pos": 0x40
     },
     # Not doing the final island cuz that will be used as go mode.
 }

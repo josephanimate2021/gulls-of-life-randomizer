@@ -10,15 +10,16 @@ locations_data = {
         "region_name": "mist island fishermen",
         "requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "bit_mask": 0x20,
-        "room": 0x1ab
+        "room": 0x1ab,
+        "island": 1
     },
     #"Mist Island (Real World): Shop": { TODO
         #"vanila_item": "Potion",
         #"shortName": "mistShop",
         #"region_name": "mist island shop",
         #"requirements": None,
-        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT
+        #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        #"island": 1
     #},
     "Mist Island (Real World): Burried Heart": {
         "vanila_item": "Piece of Heart",
@@ -31,7 +32,8 @@ locations_data = {
         "room": 0x189,
         "shortName": "buriedHeart",
         "compatiable_versions": ["dev"],
-        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1
     },
     "Dark Lighthouse: Chest By Blue Statue": {
         "vanila_item": "Rupees (30)",
@@ -64,7 +66,7 @@ locations_data = {
         "requirements": {
             "any": [
                 ("conditional", has_first_version()),
-                has_small_keys(1, 1)
+                has_small_keys(1)
             ]
         }, # If we don't require one small key here, we will encounter a softlock because the creator chose to place a keydoor in a spot where it's easy to get around it without the need of a small key.
         "room": 0x0415,
@@ -82,7 +84,7 @@ locations_data = {
     },
     "Dark Lighthouse: Chest Across Holes": {
         "vanila_item": "Small Key (Dark Lighthouse)",
-        "requirements": None,
+        "requirements": require_kill_normal_enemy(),
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041C,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -92,7 +94,7 @@ locations_data = {
         "vanila_item": "Boss Key (Dark Lighthouse)",
         "requirements": {
             "all": [
-                has_small_keys(1, 1)
+                has_small_keys(1)
             ]
         },
         "compatiable_versions": ["0.3.1", "0.3", "0.2", "0.1"],
@@ -105,7 +107,7 @@ locations_data = {
         "requirements": {
             "all": [
                 has_small_keys(1, 2), 
-                require_generic_boss_and_miniboss_kill(True)
+                require_generic_boss_and_miniboss_kill()
             ]
         },
         "not_compatiable_versions": ["0.3.1", "0.3", "0.2", "0.1", "prototype"],
@@ -137,7 +139,13 @@ locations_data = {
         "vanila_item": "Heart Container",
         "requirements": {
             "all": [
-                has_boss_key(1)
+                has_boss_key(1),
+                {
+                    "any": [
+                        require_item_that_spits_ember(),
+                        ("Power Bracelet", 1)
+                    ]
+                }
             ]
         },
         "shortName": "d1Boss",
@@ -153,31 +161,41 @@ locations_data = {
         #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         #"shortName": "dreamNotebookCheck",
         #"compatiable_versions": ["1.0_2"],
-        #"bit_mask": 0x40
+        #"bit_mask": 0x40,
+        #"island": 1
     #},
-    #"Jingle Island (Real World): Shop": { TODO
+    #"Jingle Hamlet (Real World): Shop": { TODO
      #  "vanila_item": "Bombs (10)",
       # "requirements": None,
         #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         #"shortName": "jingleIslandShop"
         #"compatiable_versions": ["1.0_2", "dev"],
+        #"island": 2
     #}
-    "Jingle Island (Real World): Chest On Seperate Island": {
+    "Jingle Hamlet (Real World): Chest On Seperate Island": {
         "vanila_item": "Rupees (50)",
-        "requirements": None,
+        "requirements": {
+            "any": [
+                ("Zora's Flippers", 1),
+                can_jump_1_wide(),
+                can_dream_in_jingle()
+            ]
+        },
         "room": 0x0113,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+        "island": 2
     },
-    "Jingle Island (Real World): Hide And Seek": {
+    "Jingle Hamlet (Real World): Hide And Seek": {
         "vanila_item": "Piece of Heart",
-        "requirements": None,
+        "requirements": can_dream_in_jingle(),
         "room": 0x0120,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "twinsMinigame",
         "compatiable_versions": ["dev"],
+        "island": 2
     },
-    "Jingle Island (Real World): Chest Across Pit": {
+    "Jingle Hamlet (Real World): Chest Across Pit": {
         "vanila_item": "Sir Cork",
         "requirements": {
             "all": [
@@ -187,6 +205,7 @@ locations_data = {
         "room": 0x05b0,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["1.0_2", "dev"],
+        "island": 2
     },
     "Toy Chest: Compass Chest": {
         "vanila_item": "Compass (Toy Chest)",
@@ -209,6 +228,7 @@ locations_data = {
         #"requirements": require_kill_normal_enemy(True),
         #"room": 0x0437,
         #"dungeon": 2,
+        #"shortName": "d2SmallKeyDrop",
         #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
         #"compatiable_versions": ["1.0_2", "dev"],
     #},
@@ -216,11 +236,11 @@ locations_data = {
         "vanila_item": "Small Key (Toy Chest)",
         "requirements": {
             "all": [
-                has_small_keys(2, 1),
+                has_small_keys(2),
                 {
                     "any": [
                         ("Bombs (10)", 1),
-                        ("Roc's Cape", 1)
+                        can_jump_3_wide()
                     ]
                 }
             ]
@@ -243,7 +263,7 @@ locations_data = {
         "requirements": {
             "all": [
                 #has_small_keys(2, 2),
-                ("Spinning Boomerang", 1),
+                can_trigger_far_switch(),
                 require_generic_boss_and_miniboss_kill(True)
             ]
         },
@@ -266,27 +286,29 @@ locations_data = {
         "compatiable_versions": ["1.0_2", "dev"],
     },
     # TODO: Essence check (D2)
-    "Lagoon Island (Real World): Chest Inside Cave": {
+    "Lagoon of Vows (Real World): Chest Inside Cave": {
         "vanila_item": "Rupees (20)",
         "requirements": None,
         "room": 0x05b1,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+        "island": 3
     },
-    "Lagoon Island (Real World): Letter In Bottle": {
+    "Lagoon of Vows (Real World): Letter In Bottle": {
         "vanila_item": "Letter In A Bottle",
         "requirements": {
             "any": [
                 ("Zora's Flippers", 1),
-                ("Lantern Of Dreams", 1) # For now I will be placing this here. I am pretty sure the creator was supposed to make another way to dream on Lagoon Island???
+                ("Lantern Of Dreams", 1) # For now I will be placing this here. I am pretty sure the creator was supposed to make another way to dream on Lagoon of Vows???
             ]
         },
         "room": 0x115,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "letterInBottle",
         "compatiable_versions": ["dev"],
+        "island": 3
     },
-    "Lagoon Island (Real World): Trade In Bottle": {
+    "Lagoon of Vows (Real World): Trade In Bottle": {
         "vanila_item": "Zora's Flippers",
         "requirements": {
             "all": [
@@ -294,10 +316,50 @@ locations_data = {
             ]
         },
         "room": 0x323,
-        "bit_mask": 0x40,
         "shortName": "bottleTrade",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
+        "island": 3
+    },
+    "Lagoon of Vows (Real World): Diving Game (2m)": {
+        "vanila_item": "Rupees (20)",
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
+        "room": 0x7d1,
+        "shortName": "divingGameGift1",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 3
+    },
+    "Lagoon of Vows (Real World): Diving Game (3m)": {
+        "vanila_item": "Piece of Heart",
+        "requirements": None,
+        "room": 0x7d2,
+        "shortName": "divingGameGift2",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 3
+    },
+    "Lagoon of Vows (Real World): Diving Game (4m)": {
+        "vanila_item": "Rupees (30)",
+        "requirements": None,
+        "room": 0x7d3,
+        "shortName": "divingGameGift3",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 3
+    },
+    "Lagoon of Vows (Real World): Diving Game (7m)": {
+        "vanila_item": "Master Sword",
+        "requirements": None,
+        "room": 0x7d6,
+        "shortName": "divingGameGift4",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 3
     },
     "Murmuring Reef: Dungeon Map Chest": {
         "vanila_item": "Dungeon Map (Murmuring Reef)",
@@ -310,6 +372,7 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 3,
         "compatiable_versions": ["dev"],
+        "island": 3
     },
     #"Murmuring Reef: Small Key Drop": {
         #"vanila_item": "Small Key (Murmuring Reef)",
@@ -317,6 +380,8 @@ locations_data = {
         #"room": 0x053e,
         #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
         #"compatiable_versions": ["dev"],
+        #"shortName": "d3SmallKeyDrop",
+        #"island": 3
     #},
     "Murmuring Reef: Compass Chest": {
         "vanila_item": "Compass (Murmuring Reef)",
@@ -325,18 +390,20 @@ locations_data = {
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+        "island": 3
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
         "requirements": require_generic_boss_and_miniboss_kill(),#{
             #"all": [
-                #has_small_keys(3, 1)
+                #has_small_keys(3)
             #]
         #},
         "room": 0x0537,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+        "island": 3
     },
     "Murmuring Reef: Surfaced Rupee Chest": {
         "vanila_item": "Rupees (30)",
@@ -371,42 +438,305 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
     },
-    # Keeping the diving game to require the 3rd verse from a dungeon (mostly to ensure the flippers and mermaid suit are obtained. No Logic dosen't account for this.).
-    "Lagoon Island (Real World): Diving Game (2m)": {
+    "Ember Peak (Real World): Starting Gift": {
+        "vanila_item": "Rupees (20)",
+        "requirements": None,
+        "room": 0x5b2,
+        "shortName": "dreamPainterGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "hidden": not (get_rando_settings() is not None and get_rando_settings()["starting_island"] == "Ember Peak"),
+        "island": 4,
+        "compatiable_versions": ["dev"],
+    },
+    "Ember Peak (Dream World): Pinceau's Gift": {
+        "vanila_item": "Painting",
+        "requirements": {
+            "all": [
+                ("Spinning Boomerang", 1),
+                ("Zora's Flippers", 1),
+                ("Lantern Of Dreams", 1)
+            ]
+        },
+        "room": 0x019,
+        "shortName": "dreamPainterGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 4
+    },
+    "Ember Peak (Real World): Red Goron's Gift": {
+        "vanila_item": "Power Bracelet",
+        "requirements": {
+            "all": [
+                ("Painting", 1)
+            ]
+        },
+        "room": 0x12a,
+        "shortName": "brasiaGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 4
+    },
+    "Sleeping Forge: Compass Chest": {
+        "vanila_item": "Compass (Sleeping Forge)",
+        "requirements": {
+            "all": [
+                ("Power Bracelet", 1)
+            ]
+        },
+        "room": 0x4b9,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    #"Sleeping Forge: Small Key Drop": {
+        #"vanila_item": "Small Key (Sleeping Forge)",
+        #"requirements": require_kill_normal_enemy(True),
+        #"room": 0x4bd,
+        #"shortName": "d4SmallKeyDrop",
+        #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
+        #"compatiable_versions": ["dev"],
+        #"dungeon": 4
+    #},
+    "Sleeping Forge: Miniboss": {
+        "vanila_item": "Cane of Dreams",
+        "requirements": {
+            "all": [
+                #has_small_keys(4),
+                {
+                    "any": [
+                        {
+                            "all": [
+                                ("conditional", has_medium_logic()),
+                                ("Lantern Of Dreams", 1)
+                            ]
+                        },
+                        ("Seed Shooter", 1)
+                    ]
+                }
+            ]
+        },
+        "room": 0x4b1,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Sleeping Forge: Chest With Pots and Ropes": {
+        "vanila_item": "Dungeon Map (Sleeping Forge)",
+        "requirements": None,
+        "room": 0x4b2,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Sleeping Forge: Chest above Yellow Statue": {
+        "vanila_item": "Rupees (10)",
+        "requirements": None,
+        "room": 0x4af,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Sleeping Forge: Chest in Giant Hole Room": {
+        "vanila_item": "Rupees (30)",
+        "requirements": {
+            "all": [
+                ("Cane of Dreams", 1)
+            ]
+        },
+        "room": 0x4b0,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Sleeping Forge: Cane Puzzle": {
+        "vanila_item": "Boss Key (Sleeping Forge)",
+        "requirements": None,
+        "room": 0x4ae,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Sleeping Forge: Boss": {
+        "vanila_item": "Heart Container",
+        "requirements": {
+            "all": [
+                has_boss_key(4)
+            ]
+        },
+        "room": 0x4bf,
+        "treasure_spawn_mode": TREASURE_SPAWN_POOF,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4
+    },
+    "Isle of Echoes (Real World): Old Man": {
+        "vanila_item": "Shovel",
+        "requirements": None,
+        "room": 0x325,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "graveyardOldManGift",
+        "compatiable_versions": ["dev"],
+        "island": 5
+    },
+    "The Snakes' Burrow: Chest Under Armos": {
+        "vanila_item": "Small Key (The Snakes' Burrow)",
+        "requirements": None,
+        "room": 0x4d3,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 11
+    },
+    "The Snakes' Burrow: Chest Before Rhyhtm Boss": {
         "vanila_item": "Rupees (20)",
         "requirements": {
             "all": [
-                ("Mermaid Suit", 1)
+                has_small_keys(11)
             ]
         },
-        "room": 0x7d1,
-        "shortName": "divingGameGift1",
+        "room": 0x4d6,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 11
+    },
+    "Isle of Echoes (Real World): Burried Key": {
+        "vanila_item": "Cathedral Key",
+        "requirements": {
+            "all": [
+                ("Shovel", 1, True)
+            ]
+        },
+        "room": 0x164,
+        "shortName": "graveyardBuriedKey",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
+        "island": 5
     },
-    "Lagoon Island (Real World): Diving Game (3m)": {
+    "Isle of Echoes (Dream World): Grandma": {
         "vanila_item": "Piece of Heart",
-        "requirements": None,
-        "room": 0x7d2,
-        "shortName": "divingGameGift2",
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
+        "room": 0x164,
+        "shortName": "grandmaAtGraveyard",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
+        "island": 5
     },
-    "Lagoon Island (Real World): Diving Game (4m)": {
-        "vanila_item": "Rupees (30)",
+    "Echo Cathedral: Compass Chest": {
+        "vanila_item": "Compass (Echo Cathedral)",
         "requirements": None,
-        "room": 0x7d3,
-        "shortName": "divingGameGift3",
-        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "room": 0x593,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
+        "dungeon": 5
     },
-    "Lagoon Island (Real World): Diving Game (7m)": {
-        "vanila_item": "Master Sword",
+    "Echo Cathedral: Chest on Right Wing": {
+        "vanila_item": "Rupees (20)",
         "requirements": None,
-        "room": 0x7d6,
-        "shortName": "divingGameGift4",
+        "room": 0x58e,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Dungeon Map Chest": {
+        "vanila_item": "Dungeon Map (Echo Cathedral)",
+        "requirements": None,
+        "room": 0x592,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest on Left Wing": {
+        "vanila_item": "Small Key (Echo Cathedral)",
+        "requirements": None,
+        "room": 0x58b,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest in Middle": {
+        "vanila_item": "Echo Hook",
+        "requirements": {
+            "all": [
+                has_small_keys(5)
+            ]
+        },
+        "room": 0x58d,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest after Miniboss": {
+        "vanila_item": "Rupees (10)",
+        "requirements": {
+            "all": [
+                has_sword() # You need your sword in order to throw back the miniboss's fireballs.
+            ]
+        },
+        "room": 0x57c,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest on Very Left Wing": {
+        "vanila_item": "Small Key (Echo Cathedral)",
+        "requirements": {
+            "any": [
+                ("Echo Hook", 1),
+                can_jump_3_wide()
+            ]
+        },
+        "room": 0x580,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest on Very Right Wing": {
+        "vanila_item": "Boss Key (Echo Cathedral)",
+        "requirements": None,
+        "room": 0x589,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Chest Past Pit": {
+        "vanila_item": "Rupees (10)",
+        "requirements": None,
+        "room": 0x57f,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 5
+    },
+    "Echo Cathedral: Verse Pedestal": {
+        "vanila_item": "Verse #5",
+        "requirements": {
+            "all": [
+                has_boss_key(5),
+                has_small_keys(5, 2)
+            ]
+        },
+        "room": 0x57b,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
+        "dungeon": 5,
+        "randomized": False
+    },
+    "Nest of Winds (Real World): Mother Plume's Gift": {
+        "vanila_item": "Verse #5",
+        "requirements": {
+            "any": [
+                ("conditional", get_rando_settings()["starting_island"] == "Nest of Winds"),
+                can_jump_1_wide(),
+                ("Lantern of Dreams", 1)
+            ]
+        },
+        "room": 0x148,
+        "shortName": "motherPlumeGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 6,
+        "randomized": False
     },
 }
 

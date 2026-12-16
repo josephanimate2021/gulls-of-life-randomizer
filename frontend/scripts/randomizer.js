@@ -225,13 +225,14 @@ class Randomizer {
                 if (!this.pyCode) {
                     this.rom_stats_elem.textContent = SBT("Chargement de randomizer.py...", "Loading randomizer.py...");
                     this.pyCode = await this.mount_import_files(await (await fetch("backend/randomizer.py")).text());
+                    this.pyCode += "\nrando = Randomizer()\n"
                 }
                 console.log(this.pyCode)
                 this.pyodide = pyodide
                 this.pyodide.FS.writeFile(`/home/pyodide/__init__.py`, "")
                 this.rom_stats_elem.textContent = SBT("Vérification de la ROM...", "Validating ROM...");
                 this.pyodide.FS.writeFile("ages.gbc", binFile._u8array);
-                this.pyodide.runPythonAsync(this.pyCode + "\nrando.validate_rom()").then(async (isValid) => {
+                this.pyodide.runPythonAsync(this.pyCode + "rando.validate_rom()").then(async (isValid) => {
                     if (isValid) {
                         await this.loadSettings()
                         this.changeSettingsSeed(true)
@@ -510,7 +511,7 @@ class Randomizer {
         if (this.loadingROM) {
             this.rando_status_elem.textContent = SBT("Changement d'emplacement...", "Shuffling Locations...")
             this.randoWriteFile("rando_settings.json", JSON.stringify(this.rando_settings))
-            this.pyodide.runPythonAsync(this.pyCode + `\nrando.generate_seed()`).then(async () => {
+            this.pyodide.runPythonAsync(this.pyCode + `rando.generate_seed()`).then(async () => {
                 this.rando_status_elem.textContent = SBT("Modification de la ROM...", "Patching ROM...")
                 for (const ext of ["bps", "sym", "txt", "json"]) {
                     if (!this.loadingROM) {
@@ -551,7 +552,7 @@ class Randomizer {
                         else this.randoWriteFile(`/home/pyodide/romhack.${ext}`, await fetchStats.text());
                     }
                 }
-                if (this.loadingROM) this.pyodide.runPythonAsync(this.pyCode + `\nrando.patch_rom(${this.lang_index})`).then(i => {
+                if (this.loadingROM) this.pyodide.runPythonAsync(this.pyCode + `rando.patch_rom(${this.lang_index})`).then(i => {
                     const rom_info = JSON.parse(i)
                     if (rom_info.patched) {
                         this.showRandoScreen(true)
@@ -596,7 +597,7 @@ class Randomizer {
         this.plando_config ||= document.getElementById("game_locations_plando")
         if (Object.keys(this.plando_locations).length == 0) await new Promise(async res => {
             this.plando_locations = {}
-            const locations_data = JSON.parse(await this.pyodide.runPythonAsync(this.pyCode + "\nrando.stringify_locations()"))
+            const locations_data = JSON.parse(await this.pyodide.runPythonAsync(this.pyCode + "rando.stringify_locations()"))
             for (const location in locations_data) {
                 if (
                     (
@@ -619,7 +620,7 @@ class Randomizer {
             this.plando_locations = new_locations
         }
         this.plando_config.innerHTML = ""
-        const game_items = JSON.parse(await this.pyodide.runPythonAsync(this.pyCode + "\nrando.stringify_items()"))
+        const game_items = JSON.parse(await this.pyodide.runPythonAsync(this.pyCode + "rando.stringify_items()"))
         for (const location in this.plando_locations) {
             const label = document.createElement("label")
             label.textContent = location + ": "

@@ -39,7 +39,6 @@ class Randomizer():
         self.outside_locations = {}
         self.temp_locations = {}
         self.in_dungeon = False
-        self.gen_attempts = 0
         self.gen_limit = 1000
         self.post_check = post_check
         self.modifed_locs = []
@@ -67,91 +66,97 @@ class Randomizer():
                         "not_compatiable_versions" in info and settings["romhack_version"] in info["not_compatiable_versions"]
                     ) or (
                         "compatiable_versions" in info and settings["romhack_version"] not in info["compatiable_versions"]
-                    ): 
+                    ) or "hidden" in info and info["hidden"]: 
                         continue
                     if fill_loc_data:
                         self.location_data[location] = info
                     van_items.append(info["vanila_item"])
                     settings["locations"][location] = info["vanila_item"]
                 if self.settings_copy["shuffle_items"]:
-                    if settings["guarentee_sword"]:
-                        array = []
-                        l = 1
-                        for i in range(l, len(van_items)):
-                            array.append(van_items[i])
-                        random.shuffle(array)
-                        while len(van_items) > l:
-                            van_items.pop()
-                        van_items.extend(array)
-                    else:
-                        random.shuffle(van_items)
+                    info = {}
+                    for i, location in enumerate(settings["locations"]):
+                        loc_info = self.location_data[location]
+                        if ("randomized" not in loc_info or loc_info["randomized"]) and not (settings["guarentee_sword"] and i == 0):
+                            info[i] = van_items[i]
+                    array = list(info.values())
+                    random.shuffle(array)
+                    info = dict(zip(info, array))
+                    for i in info.keys():
+                        van_items[i] = info[i]
                     for i, location in enumerate(settings["locations"]):
                         settings["locations"][location] = van_items[i]
                 print(settings["locations"])
             shuffle_locations(True)
-            if len(self.location_data) == 0 and self.settings_copy["shuffle_items"]:
+            if len(self.location_data) < 2 and self.settings_copy["shuffle_items"]:
                 raise Exception("No locations were found to randomize. Please check the locations.py file to ensure everything lines up with user settings.")
             if not self.settings_copy["shuffle_items"]:
                 print("Using Vanila Locations because item shuffling was not selected.")
             else: # Run the randomizer if shuffle items or shuffle_all is enabled.
                 # Pre fill dungeon items before running the randomizer logic.
                 arr = list(settings["locations"].keys())
-                i = 0
-                print("Running Prefill...")
-                while i != len(arr):
-                    loc = arr[i]
-                    item = settings["locations"][loc]
-                    arr2 = []
-                    if "dungeon" not in self.location_data[loc]:
-                        if (
-                            (
-                                (
-                                    item.startswith("Dungeon Map")
-                                    or item.startswith("Compass")
-                                )
-                            ) or (
-                                (
-                                    item.startswith("Small Key")
-                                    or item.startswith("Boss Key")
-                                ) and not settings["keysanity"]
-                            )
-                        ):
-                            arr2.append(67)
-                            settings["locations"][loc] = self.get_filler_item()
-                            i = -1
-                    else:
-                        d = self.location_data[loc]["dungeon"]
-                        if len(arr2) > 0:
-                            ditems = [
-                                "Small Key",
-                                "Boss Key",
-                                "Dungeon Map",
-                                "Compass"
-                            ]
-                            settings["locations"][loc] = f"{random.choice(ditems)} ({DUNGEON_NAMES[d]})"
-                            arr2.pop()
-                            i = -1
-                        if item in DUNGEON_ITEM_NAMES and not item.endswith(f"({DUNGEON_NAMES[d]})"):
-                            if (
-                                (
-                                    item.startswith("Small Key")
-                                    or item.startswith("Boss Key")
-                                ) and not settings["keysanity"]
-                            ) or (
-                                (
-                                    item.startswith("Dungeon Map")
-                                    or item.startswith("Compass")
-                                ) # TODO: Implement dungeon map/compass sanity.
-                            ):
-                                settings["locations"][loc] = item.split("(")[0] + f"({DUNGEON_NAMES[d]})"
-                                i = -1
-                    i += 1
-                print("Successfully ran the prefill script!", settings["locations"])
+                def prefill():
+                    i = 0
+                    print("Running Prefill...")
+                    while i != len(arr):
+                        loc = arr[i]
+                        item = settings["locations"][loc]
+                        arr2 = []
+                        loc_info = self.location_data[loc]
+                        if "randomized" not in loc_info or loc_info["randomized"]:
+                            if "dungeon" not in loc_info:
+                                if (
+                                    (
+                                        (
+                                            item.startswith("Dungeon Map")
+                                            or item.startswith("Compass")
+                                        )
+                                    ) or (
+                                        (
+                                            item.startswith("Small Key")
+                                            or item.startswith("Boss Key")
+                                        ) and not settings["keysanity"]
+                                    )
+                                ):
+                                    arr2.append(67)
+                                    settings["locations"][loc] = self.get_filler_item()
+                                    i = -1
+                            else:
+                                d = loc_info["dungeon"]
+                                if len(arr2) > 0:
+                                    ditems = [
+                                        "Small Key",
+                                        "Boss Key",
+                                        "Dungeon Map",
+                                        "Compass"
+                                    ]
+                                    settings["locations"][loc] = f"{random.choice(ditems)} ({DUNGEON_NAMES[d]})"
+                                    arr2.pop()
+                                    i = -1
+                                if item in DUNGEON_ITEM_NAMES and not item.endswith(f"({DUNGEON_NAMES[d]})"):
+                                    if (
+                                        (
+                                            item.startswith("Small Key")
+                                            or item.startswith("Boss Key")
+                                        ) and not settings["keysanity"]
+                                    ) or (
+                                        (
+                                            item.startswith("Dungeon Map")
+                                            or item.startswith("Compass")
+                                        ) # TODO: Implement dungeon map/compass sanity.
+                                    ):
+                                        settings["locations"][loc] = item.split("(")[0] + f"({DUNGEON_NAMES[d]})"
+                                        i = -1
+                        i += 1
+                    print("Successfully ran the prefill script!", settings["locations"])
+                prefill()
                 if settings["logic"] != "none": # Run the actual randomizer logic
                     self.initRandoVars()
+                    self.gen_attempts = 0
                     self.locations_in_logic = {}
                     ignored_locations = []
                     while self.gen_attempts != self.gen_limit:
+                        if len(self.locations_in_logic) == 0:
+                            ignored_locations = []
                         loic = True
                         for loc in arr:
                             data = self.location_data[loc]
@@ -197,14 +202,29 @@ class Randomizer():
                                         items.append(req)
 
                                     if isinstance(req, dict):
-                                        if recuursive_loop(req) and C:
-                                            return True
-                                        continue
-                                    item, req_ct = req
-                                    if item == "conditional" and req_ct:
-                                        if C:
-                                            return append_loc()
-                                        continue
+                                        if recuursive_loop(req):
+                                            if C:
+                                                return True
+                                            continue
+                                        else:
+                                            if type == "any":
+                                                continue
+                                            ignored_locations.append(loic)
+                                            return False
+                                    if value_in_index(req, 2):
+                                        item, req_ct, _ = req
+                                    else:
+                                        item, req_ct = req
+                                    if item == "conditional":
+                                        if req_ct:
+                                            if C:
+                                                return append_loc()
+                                            continue
+                                        else:
+                                            if type == "any":
+                                                continue
+                                            ignored_locations.append(loic)
+                                            return False
                                     item_count = 0
                                     item_cLocs = []
                                     for h in self.locations_in_logic.keys():
@@ -238,9 +258,9 @@ class Randomizer():
                                                     "dungeon" in self.location_data[loc] 
                                                     and self.location_data[loc]["dungeon"] == data["dungeon"]
                                                     and not loc.endswith("Boss")
-                                                ):
+                                                ) and loc != loic:
                                                     arr2.append(loc)
-                                            junk_locs = arr2
+                                            junk_locs = arr2.copy()
                                         if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
                                             junk_locs = list(self.temp_locations.keys())
                                         if len(junk_locs) == 0 and not (((
@@ -250,19 +270,26 @@ class Randomizer():
                                             item.startswith("Dungeon Map")
                                             or item.startswith("Compass")
                                         ))): # Use outside locations if any.
-                                            junk_locs = list(self.outside_locations.keys())
+                                            arr2 = []
+                                            for l in self.outside_locations.keys():
+                                                if l != loic:
+                                                    arr2.append(l)
+                                            junk_locs = arr2.copy()
                                         print(junk_locs, item)
                                         def failsafe():
                                             settings["locations"] = {}
                                             print("Hit some bad RNG. trying again...")
+                                            self.initRandoVars()
                                             self.gen_attempts += 1
-                                            self.post_check = False
                                             shuffle_locations()
                                             for i in list(self.locations_in_logic.keys()):
                                                 del self.locations_in_logic[i]
+                                            prefill() # We need to run this otherwise we're screwed.
                                             return False
                                         if len(junk_locs) == 0: # Likely bad RNG. try shuffling again.
-                                            if ITEMS_DATA[item]['classification'] == ItemClassification.progression or self.post_check: # Only trigger the failsafe on progression items.
+                                            if ITEMS_DATA[item]['classification'] == ItemClassification.progression or (
+                                                ITEMS_DATA[item]['classification'] == ItemClassification.progression_skip_if_islands_are_opened and not settings["open_all_islands"]
+                                            ) or self.post_check or (value_in_index(req, 2) and req[2]): # Only trigger the failsafe on progression items.
                                                 return failsafe()
                                             ignored_locations.append(loic)
                                             continue
@@ -270,7 +297,8 @@ class Randomizer():
                                             rando_loc = {}
                                             def rtoei():
                                                 rando_loc["67"] = random.choice(junk_locs)
-                                                if rando_loc["67"] not in self.modifed_locs:
+                                                rando_loc["info"] = self.location_data[rando_loc["67"]]
+                                                if rando_loc["67"] not in self.modifed_locs and ("randomized" not in rando_loc["info"] or rando_loc["info"]["randomized"]):
                                                     self.modifed_locs.append(rando_loc["67"])
                                                     return
                                                 rtoei()
@@ -278,17 +306,22 @@ class Randomizer():
                                                 rtoei()
                                             except:
                                                 return failsafe()
-                                            self.locations_in_logic[rando_loc["67"]] = item
+                                            self.locations_in_logic[rando_loc["67"]] = item if (
+                                                "randomized" not in rando_loc["info"] or rando_loc["info"]["randomized"]
+                                            ) else settings["locations"][rando_loc["67"]]
                                         self.temp_locations = {}
                                     elif item_count > req_ct:
                                         for i in range(req_ct, item_count):
-                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
-                                    else:
+                                            loc_info = self.location_data[item_cLocs[i]]
+                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None) if (
+                                                "randomized" not in loc_info or loc_info["randomized"]
+                                            ) else settings["locations"][item_cLocs[i]]
+                                    elif C:
                                         return append_loc()
 
-                                    # Return if the array iteration is done
-                                    if C:
-                                        return False
+                                    # Start the loop over incase nothing has been done. We only return true or false if we actually did something.
+                                    if i == len(arr) - 1:
+                                        return recuursive_loop(r, items, calculated_item_count)
                         recuursive_loop()        
                     if self.gen_attempts == self.gen_limit:
                         raise Exception(f"Seed generation cannot continue any futher. All {self.gen_limit} attempts were used up. Please try generating your seed again.")
@@ -314,18 +347,11 @@ class Randomizer():
         bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
         obj_modfier = ObjectModifier(asm_code, bank_caves, parsed_sym)
 
-        if patch_data["shuffle_items"] and patch_data["romhack_version"] == "dev":
+        if settings_copy["shuffle_items"] and patch_data["romhack_version"] == "dev":
             obj_modfier.modify_objects_in_room(0x015) # Remove the bottle from the dream world of lagoon island to prevent conflicts.
+            obj_modfier.modify_objects_in_room(0x064) # Same thing with the buried key in the Isle of Echoes.
 
         if not patch_data["vanilaize_rom"]:
-
-            # Setup some free space.
-            impaVal00StartAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse@val00")[0]
-            impaVal00EndAddr = parsed_sym.find("label", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition")[0]
-            bank_caves[impaVal00StartAddr.bank] = [
-                [impaVal00StartAddr.offset, impaVal00EndAddr.offset],
-                bank_caves[impaVal00StartAddr.bank]
-            ]
 
             # Add miniboss portals to each dungeon because the creator for some reason chose not to include them, making dungeon navigation abit more inconvient than it needs to be.
             if patch_data["romhack_version"] not in ["0.3.1", "0.3", "0.2", "0.1", "prototype"]:
@@ -335,23 +361,13 @@ class Randomizer():
                 # param 1 is the room number for the miniboss room.
                 # param 2 is the room number for the dungeon entrance.
                 # You cannot include the room's group number inside those parameters. For example, 0x1aa cannot be included, only 0xaa.
-                asm_code[f"{bank}/{offset}/"] = (
-                    "db $00,$00\n" # We don't need maku path.
-                    "db $18,$24\n" # D1
-                    "db $00,$00\n" # Not doing D2 because the miniboss portal and chest love to stay to the center.
-                    "db $37,$44\n"
-                    "db $b1,$bb\n"
-                    "db $83,$aa\n"
-                    "db $47,$3c\n"
-                    "db $5a,$55"
+                asm_code[f"{bank}/{simple_hex(int(offset, 16) + find_address_for_param_helper(5, 0, 2), 4)}/"] = (
+                    "db $83,$aa\n" # D5
+                    "db $47,$3c\n" # D6
+                    "db $5a,$55" # D7
                 )
                 miniboss_portal_bytes = [0x7e, 0x00, 0x58, 0x78]
-                miniboss_portal_bytes_shifted = [0x7e, 0x00, 0x58, 0x88]
-                miniboss_death_script = [0x20, 0x00, 0x58, 0x78]
-                miniboss_death_script_shifted = [0x20, 0x00, 0x58, 0x88]
                 arr1 = [0xf2]
-                arr2 = arr1.copy()
-                arr3 = arr2.copy()
                 
                 arr1.extend(miniboss_portal_bytes)
                 groups_and_rooms = [
@@ -359,20 +375,13 @@ class Randomizer():
                     [0x418, [arr1]], # d1 miniboss arena
                 ]
                 if patch_data["romhack_version"] in ["dev"]:
-                    arr2.extend(miniboss_portal_bytes_shifted)
-                    arr3.extend(miniboss_portal_bytes)
-
                     groups_and_rooms.extend([
-                        [0x544, [arr1]], # d3 entrance
-                        [0x537, [arr2, miniboss_death_script_shifted]], # d3 miniboss arena
-                        [0x4bb, [arr1]], # d4 entrance
-                        [0x4b1, [arr1]], # d4 miniboss arena
                         [0x5aa, [arr1]], # d5 entrance
                         [0x583, [arr1]], # d5 miniboss arena
                         [0x43c, [arr1]], # d6 entrance
                         [0x447, [arr1]], # d6 miniboss arena
                         [0x455, [arr1]], # d7 entrance
-                        [0x45a, [arr3, miniboss_death_script]], # d7 miniboss arena
+                        [0x45a, [arr1]], # d7 miniboss arena
                     ])
                 for a in groups_and_rooms:
                     gj = not value_in_index(a, 2) or not a[2]
@@ -382,25 +391,30 @@ class Randomizer():
         tokayArr: list[str | list[str]] = ["panic", "loadTileset", "loadUniqueGfxHeader", "updateTilesetUniqueGfx",
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
             ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
-            ["runGaleSeedMenu", "runMapMenu"]]
-        for group in range(2): # Remove outdoor interactions that aren't needed.
-            for i in range(0x00, 0xe0, 0x10):
-                tokayArr.append(f"group{group}Map{simple_hex(i | 0x0d)}ObjectData")
-            tokayArr.extend([
-                [f"group{group}Map49ObjectData", f"group{group}Map4dObjectData"],
-                [f"group{group}Mapa5ObjectData", f"group{group}Mapa9ObjectData"],
-            ])
-            for i in range(0x50, 0x70, 0x10):
-                tokayArr.append([f"group{group}Map{simple_hex(i | 0x09)}ObjectData", f"group{group}Map{simple_hex(i | 0x0b)}ObjectData"])
-            for i in range(0x80, 0xa0, 0x10):
-                tokayArr.append([f"group{group}Map{simple_hex(i)}ObjectData", f"group{group}Map{simple_hex(i | 0x09)}ObjectData"])
-            for i in range(0xb0, 0xe0, 0x10):
-                tokayArr.extend([
-                    [f"group{group}Map{simple_hex(i | 0x05)}ObjectData", f"group{group}Map{simple_hex(i | 0x08)}ObjectData"],
-                    [f"group{group}Map{simple_hex(i | 0x0b)}ObjectData", f"group{group}Map{simple_hex(i | 0x0d)}ObjectData"]
-                ])
+            ["runGaleSeedMenu", "runMapMenu"], ["impaNpc_determineTextAndPositionInHouse@val00", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition"],
+            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "balladeTunicEditorStart"]]
         if patch_data["romhack_version"] != "prototype":
+            for group in range(2): # Remove outdoor interactions that aren't needed.
+                for i in range(0x00, 0xe0, 0x10):
+                    tokayArr.append(f"group{group}Map{simple_hex(i | 0x0d)}ObjectData")
+                tokayArr.extend([
+                    [f"group{group}Map49ObjectData", f"group{group}Map4dObjectData"],
+                    [f"group{group}Mapa5ObjectData", f"group{group}Mapa9ObjectData"],
+                ])
+                for i in range(0x50, 0x70, 0x10):
+                    tokayArr.append([f"group{group}Map{simple_hex(i | 0x09)}ObjectData", f"group{group}Map{simple_hex(i | 0x0b)}ObjectData"])
+                for i in range(0x80, 0xa0, 0x10):
+                    tokayArr.append([f"group{group}Map{simple_hex(i)}ObjectData", f"group{group}Map{simple_hex(i | 0x09)}ObjectData"])
+                for i in range(0xb0, 0xe0, 0x10):
+                    tokayArr.extend([
+                        [f"group{group}Map{simple_hex(i | 0x05)}ObjectData", f"group{group}Map{simple_hex(i | 0x08)}ObjectData"],
+                        [f"group{group}Map{simple_hex(i | 0x0b)}ObjectData", f"group{group}Map{simple_hex(i | 0x0d)}ObjectData"]
+                    ])
             tokayArr.extend(["getWildTokayObjectDataIndex", "tokayIslandStolenItems"])
+            if settings_copy["shuffle_items"]:
+                tokayArr.append(["balladeNpc01Script", 0x4000])
+                if patch_data["romhack_version"] == "dev":
+                    tokayArr.append("hasBottle")
 
         endbanks2append = {}
         for a in range(len(tokayArr)):
@@ -409,41 +423,50 @@ class Randomizer():
                 label = tokayArr[a][0]
             getWildTokayObjectDataIndexAddr = parsed_sym.find("label", label)[0]
             if not isinstance(bank_caves[getWildTokayObjectDataIndexAddr.bank], list):
-                endbanks2append[getWildTokayObjectDataIndexAddr.bank] = bank_caves[getWildTokayObjectDataIndexAddr.bank]
+                endbanks2append[getWildTokayObjectDataIndexAddr.bank] = copy(bank_caves[getWildTokayObjectDataIndexAddr.bank])
                 bank_caves[getWildTokayObjectDataIndexAddr.bank] = []
             bank, offset = getWildTokayObjectDataIndexAddr.__str__().split(":")
             au = [getWildTokayObjectDataIndexAddr.offset, 
-                  parsed_sym.find_addr_end(bank, offset, 0).offset if not isinstance(tokayArr[a], list) else parsed_sym.find("label", tokayArr[a][1])[0].offset]
+                  parsed_sym.find_addr_end(bank, offset, 0).offset if not isinstance(tokayArr[a], list) else tokayArr[a][1] if isinstance(tokayArr[a][1], int) else parsed_sym.find("label", tokayArr[a][1])[0].offset]
             if au[0] < au[1] and au not in bank_caves[getWildTokayObjectDataIndexAddr.bank] and au[0]:
                 bank_caves[getWildTokayObjectDataIndexAddr.bank].append(au)
-        for i, b in endbanks2append.items():
-            bank_caves[i].append(b)
         bank_caves[0x14] = 0x3c99 # Manually modifying bank 14 because the size of a function in there is oversized.
 
         if patch_data["romhack_version"] in ["dev"] and not (
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
         ):
+            eobs = {}
             for a in [
-                ["arrivalTalk", "raft"], ["praise", "kissCheck"], 
+                ["arrivalTalk", "windCatchUp"], ["praise", "kissCheck"], 
                 ["dreamComment", "checkSunAndMoon"],
                 ["windCatchUp", "raft"]
             ]:
                 arrivalTalkAddr = parsed_sym.find("label", a[0])[0]
                 arrivalTalkAddrEnd = parsed_sym.find("label", a[1])[0]
-                bank_caves[arrivalTalkAddr.bank] = [
-                    [arrivalTalkAddr.offset + 3, arrivalTalkAddrEnd.offset],
-                    bank_caves[arrivalTalkAddr.bank] # end of bank
-                ]
+                if not isinstance(bank_caves[arrivalTalkAddr.bank], list):
+                    eobs[arrivalTalkAddr.bank] = copy(bank_caves[arrivalTalkAddr.bank])
+                    bank_caves[arrivalTalkAddr.bank] = []
+                bank_caves[arrivalTalkAddr.bank].append([arrivalTalkAddr.offset + 3, arrivalTalkAddrEnd.offset])
+            for i, b in eobs.items():
+                bank_caves[i].append(b)
+        for i, b in endbanks2append.items():
+            if bank_caves[i][len(bank_caves[i]) - 1] != b:
+                bank_caves[i].append(b)
 
         # Call all functions for rom patching.
         apply_randomized_locations(rom_data, patch_data, settings_copy, parsed_sym, bank_caves, asm_code)
         remove_additional_fileselect_options(parsed_sym, asm_code)
         remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy, obj_modfier)
-        
+        check_test_mode(rom_data, asm_code, parsed_sym, patch_data)
+
+        # Fix a bug in the singer's house that warps link to the wrong room when the singer is woken up.
+        if patch_data["romhack_version"] == "dev":
+            apply_asm_code(parsed_sym, asm_code, "singer@flags", "call getThisRoomFlags")
+
+        # Call more functions that rely heavily on the vanilaize rom setting not being selected.
         if not patch_data["vanilaize_rom"]:
             make_start_quicker(parsed_sym, patch_data, asm_code)
             apply_bugfixes(rom_data, parsed_sym)
-            add_warp_to_start(parsed_sym, asm_code)
             if patch_data["romhack_version"] not in ["0.2", "0.1", "prototype"]:
                 modify_dream_timer(patch_data, parsed_sym, asm_code)
 
@@ -461,7 +484,7 @@ class Randomizer():
         print(bank_caves)
         assembler = Z80Assembler(bank_caves, DEFINES, rom)
         print(f"Compiling ASM files...")
-        print(asm_code)
+        print(json.dumps(asm_code, indent=4))
         for metalabel, contents in asm_code.items():
             assembler.add_block(Z80Block(metalabel, contents))
         assembler.compile_all()
@@ -494,5 +517,3 @@ class Randomizer():
 
     def stringify_items(self):
         return json.dumps(ITEMS_DATA)
-
-rando = Randomizer()

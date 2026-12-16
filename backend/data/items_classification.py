@@ -10,3 +10,6 @@ class ItemClassification():
 
     useful = 0b00010
     """Item that is useful for the run, but won't have as much worry as progression items."""
+
+    progression_skip_if_islands_are_opened = 0b10001
+    """Item that will only be considered useful if the open_all_islands setting is set. Otherwise, the item will be required to progress through all islands orderly"""
