@@ -20,19 +20,16 @@ class Randomizer():
         self.location_data = {}
         self.rando_settings = {}
 
-    def get_filler_item(self, d: int | None = None):
+    def get_filler_item(self, d: int | None = None, proto: int = False):
         filler_items = []
         for p, vv in ITEMS_DATA.items():
             if vv["classification"] == ItemClassification.filler:
-                if d is None:
-                    if p not in DUNGEON_ITEM_NAMES:
+                if p in (DUNGEON_ITEM_NAMES if not proto else DUNGEON_PROTO_ITEM_NAMES):
+                    if p in get_item_names_from_dungeon(d, proto):
                         filler_items.append(p)
                 else:
-                    if p in DUNGEON_ITEM_NAMES:
-                        if p.endswith(f"({DUNGEON_NAMES[d]})"):
-                            filler_items.append(p)
-                    else:
-                        filler_items.append(p)
+                    filler_items.append(p)
+                            
         return random.choice(filler_items)
 
     def initRandoVars(self, post_check: bool = False):
@@ -162,7 +159,7 @@ class Randomizer():
                             data = self.location_data[loc]
                             if loc in self.locations_in_logic or loc in ignored_locations:
                                 continue
-                            if data["requirements"] == None:
+                            if data["requirements"] == None or ("randomized" in data and not data["randomized"]):
                                 self.locations_in_logic[loc] = settings["locations"][loc]
                             else:
                                 loic = loc
@@ -232,20 +229,26 @@ class Randomizer():
                                             item_count += 1
                                             item_cLocs.append(h)
 
-                                    for loc in arr:
-                                        if not self.post_check and settings["locations"][loc] == item:
-                                            settings["locations"][loc] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
-
                                     if item_count < req_ct:
+                                        for loc in arr:
+                                            if settings["locations"][loc] == item:
+                                                loc_info = self.location_data[loc]
+                                                settings["locations"][loc] = self.get_filler_item(
+                                                    # Prevent filler dungeon items from going outside a dungeon
+                                                    data["dungeon"] if "dungeon" in data and "dungeon" in loc_info and loc_info["dungeon"] == data["dungeon"] else None
+                                                )
+
                                         if type == "any" and not calculated_item_count:
                                             if i == len(arr1) - 1:
                                                 return recuursive_loop(r, items, True)
                                             continue
+
                                         # Attempt to find locations with junk items to replace with logical items relative to them.
                                         junk_locs = []
                                         for l in self.locations_in_logic.keys():
                                             if ( # Ensure that the generated item is classified as a filler.
-                                                ITEMS_DATA[self.locations_in_logic[l]]['classification'] == ItemClassification.filler
+                                                self.locations_in_logic[l] in ITEMS_DATA
+                                                and ITEMS_DATA[self.locations_in_logic[l]]['classification'] == ItemClassification.filler
                                             ) and l != loic: # and then ensure that there are no self locking items.
                                                 junk_locs.append(l)
                                         if len(junk_locs) > 0 and (
@@ -298,7 +301,7 @@ class Randomizer():
                                             def rtoei():
                                                 rando_loc["67"] = random.choice(junk_locs)
                                                 rando_loc["info"] = self.location_data[rando_loc["67"]]
-                                                if rando_loc["67"] not in self.modifed_locs and ("randomized" not in rando_loc["info"] or rando_loc["info"]["randomized"]):
+                                                if rando_loc["67"] not in self.modifed_locs:
                                                     self.modifed_locs.append(rando_loc["67"])
                                                     return
                                                 rtoei()
@@ -306,16 +309,12 @@ class Randomizer():
                                                 rtoei()
                                             except:
                                                 return failsafe()
-                                            self.locations_in_logic[rando_loc["67"]] = item if (
-                                                "randomized" not in rando_loc["info"] or rando_loc["info"]["randomized"]
-                                            ) else settings["locations"][rando_loc["67"]]
+                                            self.locations_in_logic[rando_loc["67"]] = item
                                         self.temp_locations = {}
                                     elif item_count > req_ct:
                                         for i in range(req_ct, item_count):
                                             loc_info = self.location_data[item_cLocs[i]]
-                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None) if (
-                                                "randomized" not in loc_info or loc_info["randomized"]
-                                            ) else settings["locations"][item_cLocs[i]]
+                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
                                     elif C:
                                         return append_loc()
 
@@ -326,7 +325,8 @@ class Randomizer():
                     if self.gen_attempts == self.gen_limit:
                         raise Exception(f"Seed generation cannot continue any futher. All {self.gen_limit} attempts were used up. Please try generating your seed again.")
                     for i in settings["locations"].keys():
-                        settings["locations"][i] = self.locations_in_logic[i]
+                        if i in self.locations_in_logic:
+                            settings["locations"][i] = self.locations_in_logic[i]
                     print(settings["locations"])
         open("settings_copy.json", "w").write(json.dumps(self.settings_copy))
         open("rando_result.json", "w").write(json.dumps(settings))

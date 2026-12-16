@@ -45,7 +45,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Chest With Pots And a Zol": {
-        "vanila_item": "Small Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[0],
         "region_name": "d1 chest with zols",
         "requirements": None,
         "compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1"],
@@ -54,7 +54,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Chest Around Armos": {
-        "vanila_item": "Small Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[0],
         "requirements": require_kill_normal_enemy(True),
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041e,
@@ -83,7 +83,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Chest Across Holes": {
-        "vanila_item": "Small Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[0],
         "requirements": require_kill_normal_enemy(),
         "not_compatiable_versions": ["1.0_1", "0.3.1", "0.3", "0.2", "0.1", "prototype"],
         "room": 0x041C,
@@ -91,7 +91,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Boss Key Chest": {
-        "vanila_item": "Boss Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[2],
         "requirements": {
             "all": [
                 has_small_keys(1)
@@ -103,7 +103,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Light All Torches": {
-        "vanila_item": "Small Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[0],
         "requirements": {
             "all": [
                 has_small_keys(1, 2), 
@@ -124,7 +124,7 @@ locations_data = {
         "dungeon": 1
     },
     "Dark Lighthouse: Chest Near Blue Statue And Pots": {
-        "vanila_item": "Boss Key (Dark Lighthouse)",
+        "vanila_item": get_item_names_from_dungeon(1)[2],
         "requirements": {
             "all": [
                 has_small_keys(1, 3)
@@ -208,7 +208,7 @@ locations_data = {
         "island": 2
     },
     "Toy Chest: Compass Chest": {
-        "vanila_item": "Compass (Toy Chest)",
+        "vanila_item": get_item_names_from_dungeon(2)[1],
         "requirements": can_dream_in_jingle(),
         "room": 0x043a,
         "dungeon": 2,
@@ -216,24 +216,25 @@ locations_data = {
         "compatiable_versions": ["1.0_2", "dev"],
     },
     "Toy Chest: Map Chest": {
-        "vanila_item": "Dungeon Map (Toy Chest)",
+        "vanila_item": get_item_names_from_dungeon(2)[0],
         "requirements": None,
         "room": 0x043b,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["1.0_2", "dev"],
     },
-    #"Toy Chest: Small Key Drop": { TODO
-        #"vanila_item": "Small Key (Toy Chest)",
-        #"requirements": require_kill_normal_enemy(True),
-        #"room": 0x0437,
-        #"dungeon": 2,
-        #"shortName": "d2SmallKeyDrop",
-        #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        #"compatiable_versions": ["1.0_2", "dev"],
-    #},
+    "Toy Chest: Small Key Drop": {
+        "vanila_item": get_item_names_from_dungeon(2)[2],
+        "requirements": require_kill_normal_enemy(True),
+        "room": 0x0437,
+        "dungeon": 2,
+        "shortName": "d2SmallKeyDrop",
+        "treasure_spawn_mode": TREASURE_SPAWN_DROP,
+        "compatiable_versions": ["1.0_2", "dev"],
+        "randomized": False
+    },
     "Toy Chest: Chest Across Pit": {
-        "vanila_item": "Small Key (Toy Chest)",
+        "vanila_item": get_item_names_from_dungeon(2)[2],
         "requirements": {
             "all": [
                 has_small_keys(2),
@@ -259,7 +260,7 @@ locations_data = {
         "compatiable_versions": ["1.0_2", "dev"],
     },
     "Toy Chest: Miniboss": {
-        "vanila_item": "Boss Key (Toy Chest)",
+        "vanila_item": get_item_names_from_dungeon(2)[4],
         "requirements": {
             "all": [
                 #has_small_keys(2, 2),
@@ -362,7 +363,7 @@ locations_data = {
         "island": 3
     },
     "Murmuring Reef: Dungeon Map Chest": {
-        "vanila_item": "Dungeon Map (Murmuring Reef)",
+        "vanila_item": get_item_names_from_dungeon(3)[0],
         "requirements": {
             "all": [
                 ("Zora's Flippers", 1)
@@ -374,17 +375,18 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "island": 3
     },
-    #"Murmuring Reef: Small Key Drop": {
-        #"vanila_item": "Small Key (Murmuring Reef)",
-        #"requirements": None,
-        #"room": 0x053e,
-        #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        #"compatiable_versions": ["dev"],
-        #"shortName": "d3SmallKeyDrop",
-        #"island": 3
-    #},
+    "Murmuring Reef: Small Key Drop": {
+        "vanila_item": get_item_names_from_dungeon(3)[2],
+        "requirements": None,
+        "room": 0x053e,
+        "treasure_spawn_mode": TREASURE_SPAWN_DROP,
+        "compatiable_versions": ["dev"],
+        "shortName": "d3SmallKeyDrop",
+        "dungeon": 3,
+        "randomized": False
+    },
     "Murmuring Reef: Compass Chest": {
-        "vanila_item": "Compass (Murmuring Reef)",
+        "vanila_item": get_item_names_from_dungeon(3)[1],
         "requirements": None,
         "room": 0x053a,
         "dungeon": 3,
@@ -418,7 +420,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
     },
     "Murmuring Reef: Shells Puzzle": {
-        "vanila_item": "Boss Key (Murmuring Reef)",
+        "vanila_item": get_item_names_from_dungeon(3)[4],
         "requirements": None,
         "room": 0x0539,
         "dungeon": 3,
@@ -477,7 +479,7 @@ locations_data = {
         "island": 4
     },
     "Sleeping Forge: Compass Chest": {
-        "vanila_item": "Compass (Sleeping Forge)",
+        "vanila_item": get_item_names_from_dungeon(4)[1],
         "requirements": {
             "all": [
                 ("Power Bracelet", 1)
@@ -488,15 +490,16 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "dungeon": 4
     },
-    #"Sleeping Forge: Small Key Drop": {
-        #"vanila_item": "Small Key (Sleeping Forge)",
-        #"requirements": require_kill_normal_enemy(True),
-        #"room": 0x4bd,
-        #"shortName": "d4SmallKeyDrop",
-        #"treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        #"compatiable_versions": ["dev"],
-        #"dungeon": 4
-    #},
+    "Sleeping Forge: Small Key Drop": {
+        "vanila_item": get_item_names_from_dungeon(4)[2],
+        "requirements": require_kill_normal_enemy(True),
+        "room": 0x4bd,
+        "shortName": "d4SmallKeyDrop",
+        "treasure_spawn_mode": TREASURE_SPAWN_DROP,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4,
+        "randomized": False
+    },
     "Sleeping Forge: Miniboss": {
         "vanila_item": "Cane of Dreams",
         "requirements": {
@@ -521,7 +524,7 @@ locations_data = {
         "dungeon": 4
     },
     "Sleeping Forge: Chest With Pots and Ropes": {
-        "vanila_item": "Dungeon Map (Sleeping Forge)",
+        "vanila_item": get_item_names_from_dungeon(4)[0],
         "requirements": None,
         "room": 0x4b2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -549,7 +552,7 @@ locations_data = {
         "dungeon": 4
     },
     "Sleeping Forge: Cane Puzzle": {
-        "vanila_item": "Boss Key (Sleeping Forge)",
+        "vanila_item": get_item_names_from_dungeon(4)[4],
         "requirements": None,
         "room": 0x4ae,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -578,7 +581,7 @@ locations_data = {
         "island": 5
     },
     "The Snakes' Burrow: Chest Under Armos": {
-        "vanila_item": "Small Key (The Snakes' Burrow)",
+        "vanila_item": get_item_names_from_dungeon(11)[0],
         "requirements": None,
         "room": 0x4d3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -624,7 +627,7 @@ locations_data = {
         "island": 5
     },
     "Echo Cathedral: Compass Chest": {
-        "vanila_item": "Compass (Echo Cathedral)",
+        "vanila_item": get_item_names_from_dungeon(5)[1],
         "requirements": None,
         "room": 0x593,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -640,7 +643,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Dungeon Map Chest": {
-        "vanila_item": "Dungeon Map (Echo Cathedral)",
+        "vanila_item": get_item_names_from_dungeon(5)[0],
         "requirements": None,
         "room": 0x592,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -648,7 +651,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Left Wing": {
-        "vanila_item": "Small Key (Echo Cathedral)",
+        "vanila_item": get_item_names_from_dungeon(5)[2],
         "requirements": None,
         "room": 0x58b,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -680,7 +683,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Very Left Wing": {
-        "vanila_item": "Small Key (Echo Cathedral)",
+        "vanila_item": get_item_names_from_dungeon(5)[2],
         "requirements": {
             "any": [
                 ("Echo Hook", 1),
@@ -693,7 +696,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Very Right Wing": {
-        "vanila_item": "Boss Key (Echo Cathedral)",
+        "vanila_item": get_item_names_from_dungeon(5)[4],
         "requirements": None,
         "room": 0x589,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -723,10 +726,10 @@ locations_data = {
         "randomized": False
     },
     "Nest of Winds (Real World): Mother Plume's Gift": {
-        "vanila_item": "Verse #5",
+        "vanila_item": "Feather",
         "requirements": {
             "any": [
-                ("conditional", get_rando_settings()["starting_island"] == "Nest of Winds"),
+                ("conditional", get_rando_settings() is not None and get_rando_settings()["starting_island"] == "Nest of Winds"),
                 can_jump_1_wide(),
                 ("Lantern of Dreams", 1)
             ]
@@ -735,8 +738,7 @@ locations_data = {
         "shortName": "motherPlumeGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
-        "island": 6,
-        "randomized": False
+        "island": 6
     },
 }
 

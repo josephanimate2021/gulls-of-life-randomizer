@@ -12,10 +12,10 @@ import random
 from copy import copy
 
 class CollectMode():
+    """
+    Takes an item object code and changes it's collect mode to accomidate for the modifications
+    """
     def __init__(self, patch_data: dict, parsed_sym: sym, bank_caves: list[int | list[int | list[int]]]):
-        """
-        Takes an item object code and changes it's collect mode to accomidate for the modifications
-        """
         self.bank_caves = bank_caves
         self.patch_data = patch_data
         self.parsed_sym = parsed_sym

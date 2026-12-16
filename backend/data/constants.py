@@ -1,3 +1,5 @@
+from .items import ITEMS_DATA
+
 TREASURE_SPAWN_INSTANT = 0x00
 TREASURE_SPAWN_POOF = 0x10
 TREASURE_SPAWN_DROP = 0x20
@@ -33,28 +35,36 @@ DUNGEON_PROTO_NAMES = [d[1] for d in ALL_DUNGEONS]
 DUNGEON_NAMES = [d[0] for d in ALL_DUNGEONS]
 
 DUNGEON_ITEM_NAMES = []
-for d in DUNGEON_NAMES:
-    if d == "":
-        continue
-    DUNGEON_ITEM_NAMES.extend([
-        f"Dungeon Map ({d})",
-        f"Compass ({d})",
-        f"Small Key ({d})",
-        f"Master Key ({d})",
-        f"Boss Key ({d})"
-    ])
-
 DUNGEON_PROTO_ITEM_NAMES = []
-for d in DUNGEON_PROTO_NAMES:
-    if d == "":
-        continue
-    DUNGEON_PROTO_ITEM_NAMES.extend([
-        f"Dungeon Map ({d})",
-        f"Compass ({d})",
-        f"Small Key ({d})",
-        f"Master Key ({d})",
-        f"Boss Key ({d})"
-    ])
+for gh in [(DUNGEON_ITEM_NAMES, DUNGEON_NAMES), (DUNGEON_PROTO_ITEM_NAMES, DUNGEON_PROTO_NAMES)]:
+    d_itemNames, d_names = gh
+    for d in d_names:
+        if d == "":
+            continue
+        item_names = [
+            f"Dungeon Map ({d})",
+            f"Compass ({d})",
+            f"Small Key ({d})",
+            f"Master Key ({d})",
+            f"Boss Key ({d})"
+        ]
+        arr = []
+        for i in range(len(item_names)):
+            a = item_names[i]
+            if a in ITEMS_DATA:
+                arr.append(a)
+        d_itemNames.extend(arr)
+
+def get_item_names_from_dungeon(d: int | None, proto: bool = False) -> list[str]:
+    if d is None:
+        return []
+    dname = ALL_DUNGEONS[d][1 if proto else 0]
+    d_itemnames = DUNGEON_ITEM_NAMES if not proto else DUNGEON_PROTO_ITEM_NAMES
+    arr = []
+    for k in d_itemnames:
+        if k.endswith(f"({dname})"):
+            arr.append(k)
+    return arr
 
 # Use this if you want to tell the endings block how to behave without getting confused. 
 # It should go without saying that the list starts at zero and ends at 5, and there's 6 total functions here.

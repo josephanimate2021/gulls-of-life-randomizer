@@ -194,14 +194,12 @@ ITEMS_DATA = {
     "Small Key (Sleeping Forge)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x04,
-        'hidden': True
+        'subid': 0x0
     },
     "Small Key (Echo Cathedral)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x05,
-        'hidden': True
+        'subid': 0x05
     },
     "Small Key (Sky Spiral)": {
         'classification': ItemClassification.progression,
@@ -218,8 +216,7 @@ ITEMS_DATA = {
     "Small Key (The Snakes' Burrow)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x0b,
-        'hidden': True
+        'subid': 0x0b
     },
     "Master Key (Dark Lighthouse)": {
         'classification': ItemClassification.progression,
@@ -287,14 +284,12 @@ ITEMS_DATA = {
     "Boss Key (Sleeping Forge)": {
         'classification': ItemClassification.progression,
         'id': 0x31,
-        'subid': 0x04,
-        'hidden': True
+        'subid': 0x04
     },
     "Boss Key (Echo Cathedral)": {
         'classification': ItemClassification.progression,
         'id': 0x31,
-        'subid': 0x05,
-        'hidden': True
+        'subid': 0x05
     },
     "Boss Key (Sky Spiral)": {
         'classification': ItemClassification.progression,
@@ -307,11 +302,6 @@ ITEMS_DATA = {
         'id': 0x31,
         'subid': 0x07,
         'hidden': True
-    },
-    "Compass (Dark Lighthouse)": {
-        'classification': ItemClassification.filler,
-        'id': 0x32,
-        'subid': 0x01
     },
     "Compass (Toy Chest)": {
         'classification': ItemClassification.filler,
@@ -331,8 +321,7 @@ ITEMS_DATA = {
     "Compass (Echo Cathedral)": {
         'classification': ItemClassification.filler,
         'id': 0x32,
-        'subid': 0x05,
-        'hidden': True
+        'subid': 0x05
     },
     "Compass (Sky Spiral)": {
         'classification': ItemClassification.filler,
@@ -343,12 +332,8 @@ ITEMS_DATA = {
     "Compass (Frost Palace)": {
         'classification': ItemClassification.filler,
         'id': 0x32,
-        'subid': 0x07
-    },
-    "Dungeon Map (Dark Lighthouse)": {
-        'classification': ItemClassification.filler,
-        'id': 0x33,
-        'subid': 0x01
+        'subid': 0x07,
+        'hidden': True
     },
     "Dungeon Map (Toy Chest)": {
         'classification': ItemClassification.filler,
@@ -363,14 +348,12 @@ ITEMS_DATA = {
     "Dungeon Map (Sleeping Forge)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x04,
-        'hidden': True
+        'subid': 0x04
     },
     "Dungeon Map (Echo Cathedral)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x05,
-        'hidden': True
+        'subid': 0x05
     },
     "Dungeon Map (Sky Spiral)": {
         'classification': ItemClassification.filler,
