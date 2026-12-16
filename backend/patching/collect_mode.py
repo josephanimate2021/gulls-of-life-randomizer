@@ -35,7 +35,6 @@ class CollectMode():
             if (
                 location_name not in patch_data["locations"]
                 or "treasure_spawn_mode" not in location_data
-                or ("randomized" in location_data and not location_data["randomized"]) # TODO: Verse sanity
             ):
                 continue
 
@@ -97,6 +96,8 @@ class CollectMode():
     def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
         item_name = self.patch_data["locations"][location_name]
         item_ids = get_item_id_and_subid(item_name)
+        if item_ids[0] == 0x40: # TODO: Essence shuffle
+            return item_ids
         if location_name in self.existing_item_collect_subids:
             item_ids[1] = self.existing_item_collect_subids[location_name]
             return item_ids

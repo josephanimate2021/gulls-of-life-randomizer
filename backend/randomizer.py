@@ -73,7 +73,7 @@ class Randomizer():
                     info = {}
                     for i, location in enumerate(settings["locations"]):
                         loc_info = self.location_data[location]
-                        if ("randomized" not in loc_info or loc_info["randomized"]) and not (settings["guarentee_sword"] and i == 0):
+                        if "randomized" not in loc_info or loc_info["randomized"]:
                             info[i] = van_items[i]
                     array = list(info.values())
                     random.shuffle(array)
@@ -144,6 +144,10 @@ class Randomizer():
                                         settings["locations"][loc] = item.split("(")[0] + f"({DUNGEON_NAMES[d]})"
                                         i = -1
                         i += 1
+                    for i in settings["locations"].keys():
+                        loc_info = self.location_data[i]
+                        if settings["locations"][i] not in ITEMS_DATA and ("randomized" not in loc_info or loc_info["randomized"]):
+                            settings["locations"][i] = self.get_filler_item()
                     print("Successfully ran the prefill script!", settings["locations"])
                 prefill()
                 if settings["logic"] != "none": # Run the actual randomizer logic
@@ -179,8 +183,6 @@ class Randomizer():
                                 self.in_dungeon = False
                         def append_loc():
                             item_name = settings["locations"][loic]
-                            if item_name == "Sword" and settings["guarentee_sword"]:
-                                return True
                             self.temp_locations[loic] = item_name
                             self.locations_in_logic[loic] = self.temp_locations[loic]
                             if not self.in_dungeon:

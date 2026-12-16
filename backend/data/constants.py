@@ -41,16 +41,14 @@ for gh in [(DUNGEON_ITEM_NAMES, DUNGEON_NAMES), (DUNGEON_PROTO_ITEM_NAMES, DUNGE
     for d in d_names:
         if d == "":
             continue
-        item_names = [
+        arr = []
+        for a in [
             f"Dungeon Map ({d})",
             f"Compass ({d})",
             f"Small Key ({d})",
             f"Master Key ({d})",
             f"Boss Key ({d})"
-        ]
-        arr = []
-        for i in range(len(item_names)):
-            a = item_names[i]
+        ]:
             if a in ITEMS_DATA:
                 arr.append(a)
         d_itemNames.extend(arr)

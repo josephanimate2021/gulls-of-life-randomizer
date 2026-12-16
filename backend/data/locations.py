@@ -11,7 +11,8 @@ locations_data = {
         "requirements": None, # None indicates that the location is always accessible from the last point, which is why we start from the top of the list and work our way down. If a location is not always accessible, we will need to add requirements for it.
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "room": 0x1ab,
-        "island": 1
+        "island": 1,
+        "randomized": False if get_rando_settings() is not None and get_rando_settings()["guarentee_sword"] else True
     },
     #"Mist Island (Real World): Shop": { TODO
         #"vanila_item": "Potion",
