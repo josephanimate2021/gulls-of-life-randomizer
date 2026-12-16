@@ -264,7 +264,7 @@ locations_data = {
         "vanila_item": get_item_names_from_dungeon(2)[4],
         "requirements": {
             "all": [
-                #has_small_keys(2, 2),
+                has_small_keys(2, 2),
                 can_trigger_far_switch(),
                 require_generic_boss_and_miniboss_kill(True)
             ]
@@ -378,7 +378,7 @@ locations_data = {
     },
     "Murmuring Reef: Small Key Drop": {
         "vanila_item": get_item_names_from_dungeon(3)[2],
-        "requirements": None,
+        "requirements": require_kill_normal_enemy(),
         "room": 0x053e,
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
         "compatiable_versions": ["dev"],
@@ -397,11 +397,12 @@ locations_data = {
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
-        "requirements": require_generic_boss_and_miniboss_kill(),#{
-            #"all": [
-                #has_small_keys(3)
-            #]
-        #},
+        "requirements": {
+            "all": [
+                has_small_keys(3),
+                require_generic_boss_and_miniboss_kill()
+            ]
+        },
         "room": 0x0537,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -505,7 +506,7 @@ locations_data = {
         "vanila_item": "Cane of Dreams",
         "requirements": {
             "all": [
-                #has_small_keys(4),
+                has_small_keys(4),
                 {
                     "any": [
                         {
