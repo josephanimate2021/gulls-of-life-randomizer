@@ -1,5 +1,6 @@
 from .constants import *
 from .logic.logic_predicates import *
+from .items import VERSES
 
 # Setup in gameplay order.
 locations_data = {
@@ -598,6 +599,7 @@ locations_data = {
             ]
         },
         "room": 0x4bf,
+        "shortName": "d4Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
         "dungeon": 4
@@ -787,7 +789,7 @@ locations_data = {
             "any": [
                 ("conditional", get_rando_settings() is not None and get_rando_settings()["starting_island"] == "Nest of Winds"),
                 can_jump_1_wide(),
-                ("Lantern of Dreams", 1)
+                ("Lantern Of Dreams", 1)
             ]
         },
         "room": 0x148,
@@ -796,6 +798,244 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "island": 6
     },
+    "Sky Sprial: Chest in Crystals Room": {
+        "vanila_item": get_item_names_from_dungeon(6)[2],
+        "requirements": {
+            "all": [
+                can_jump_1_wide(),
+                ("Cane of Dreams", 1),
+                ("Echo Hook", 1)
+            ]
+        },
+        "room": 0x43f,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Color Tiles Puzzle": {
+        "vanila_item": get_item_names_from_dungeon(6)[0],
+        "requirements": {
+            "all": [
+                has_small_keys(6)
+            ]
+        },
+        "room": 0x442,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Chest in Hidden Room": {
+        "vanila_item": "Rupees (100)",
+        "requirements": {
+            "all": [
+                ("Bombs (10)", 1)
+            ]
+        },
+        "room": 0x449,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Chest by Armos and Switch": {
+        "vanila_item": get_item_names_from_dungeon(6)[1],
+        "requirements": require_kill_normal_enemy(True),
+        "room": 0x443,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Chest by Single Crystal": {
+        "vanila_item": get_item_names_from_dungeon(6)[2],
+        "requirements": can_trigger_far_switch(True),
+        "room": 0x446,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Miniboss": {
+        "vanila_item": "Roc's Cape",
+        "requirements": {
+            "all": [
+                require_generic_boss_and_miniboss_kill(),
+                ("Shovel", 1, True)
+            ]
+        },
+        "room": 0x447,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Boss Key Chest": {
+        "vanila_item": "Roc's Cape",
+        "requirements": {
+            "all": [
+                has_small_keys(6, 2),
+                can_jump_3_wide()
+            ]
+        },
+        "room": 0x44d,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Sky Sprial: Boss": {
+        "vanila_item": "Heart Container",
+        "requirements": {
+            "all": [
+                has_boss_key(6),
+                require_item_that_spits_ember()
+            ]
+        },
+        "room": 0x454,
+        "shortName": "d6Boss",
+        "treasure_spawn_mode": TREASURE_SPAWN_POOF,
+        "compatiable_versions": ["dev"],
+        "dungeon": 6
+    },
+    "Isle of the Great Sleep (Real World): Watchman": {
+        "vanila_item": "Seed Shooter",
+        "requirements": None,
+        "room": 0x327,
+        "shortName": "watchmanGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 7
+    },
+    "Isle of the Great Sleep (Real World): Rupee Chest": {
+        "vanila_item": "Rupees (20)",
+        "requirements": None,
+        "room": 0x1c1,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "island": 7
+    },
+    "Isle of the Great Sleep (Dream World): Rupee Chest": {
+        "vanila_item": "Rupees (10)",
+        "requirements": {
+            "all": [
+                ("Lantern Of Dreams", 1)
+            ]
+        },
+        "room": 0x0c1,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "island": 7
+    },
+    "Frost Palace: Dungeon Map Chest": {
+        "vanila_item": get_item_names_from_dungeon(7)[0],
+        "requirements": {
+            "all": [
+                ("Echo Hook", 1),
+                ("Lantern Of Dreams", 1),
+                ("Shovel", 1, True),
+                can_jump_3_wide()
+            ]
+        },
+        "room": 0x45c,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Chest by Pit and Torches": {
+        "vanila_item": get_item_names_from_dungeon(7)[2],
+        "requirements": {
+            "all": [
+                ("Seed Shooter", 1)
+            ]
+        },
+        "room": 0x45c,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Miniboss": {
+        "vanila_item": "Dawn Bell",
+        "requirements": {
+            "all": [
+                ("Power Bracelet", 1)
+            ]
+        },
+        "room": 0x45a,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Compass Chest": {
+        "vanila_item": get_item_names_from_dungeon(7)[1],
+        "requirements": {
+            "all": [
+                has_small_keys(7)
+            ]
+        },
+        "room": 0x461,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Chest Near Far Switch": {
+        "vanila_item": get_item_names_from_dungeon(7)[2],
+        "requirements": {
+            "all": [
+                has_small_keys(7)
+            ]
+        },
+        "room": 0x460,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Boss Key Chest": {
+        "vanila_item": get_item_names_from_dungeon(7)[4],
+        "requirements": {
+            "all": [
+                has_small_keys(7, 2)
+            ]
+        },
+        "room": 0x45f,
+        "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Frost Palace: Boss": {
+        "vanila_item": get_item_names_from_dungeon(7)[4],
+        "requirements": {
+            "all": [
+                ("Dawn Bell", 1),
+                has_boss_key(7)
+            ]
+        },
+        "room": 0x464,
+        "treasure_spawn_mode": TREASURE_SPAWN_POOF,
+        "shortName": "d7Boss",
+        "compatiable_versions": ["dev"],
+        "dungeon": 7
+    },
+    "Isle of the Great Sleep (Real World): Gift from Sleeping Lady": {
+        "vanila_item": "Piece of Heart",
+        "requirements": {
+            "all": [
+                ("Dawn Bell", 1),
+            ]
+        },
+        "room": 0x1c1,
+        "shortName": "singerGift",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 7
+    },
+    "Sleepless Tower: Light Torches": {
+        "vanila_item": "Hourglass",
+        "requirements": require_item_that_spits_ember() | {
+            "all": [
+                # TODO: Required verses to enter sleepless tower.
+                (i, 1) for i in VERSES
+            ]
+        },
+        "room": 0x5c1,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "randomized": False # This location does not work right now.
+    }
 }
 
 for loc in locations_data:

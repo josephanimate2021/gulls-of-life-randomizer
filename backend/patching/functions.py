@@ -105,12 +105,61 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_graveyard_buriedKey_loc(parsed_sym, asm_code)
             fill_graveyard_old_man(parsed_sym, asm_code)
             fill_mother_plume_loc(parsed_sym, asm_code)
+            fill_watchman_loc(parsed_sym, asm_code)
+            fill_singer_loc(parsed_sym, asm_code)
             change_subscreen(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
+
+def fill_singer_loc(parsed_sym: sym, asm_code: dict):
+    # Fix a bug where link warps to the wrong room after waking up the singer.
+    apply_asm_code(parsed_sym, asm_code, "singer@flags", "call getThisRoomFlags")
+
+    # Make the lady give link a normal treasure.
+    apply_asm_code(parsed_sym, asm_code, "singer@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "call singer@flags\n"
+        "set 1,(hl)\n"
+        "ld bc,locations.singerGift"
+    ))
+
+def fill_watchman_loc(parsed_sym: sym, asm_code: dict):
+    # Make the watchman check an item flag instead of the seed shooter and seeds.
+    apply_asm_code(parsed_sym, asm_code, "watchman@idle", (
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "jr z,@first\n"
+        "ld bc,$5ac0\n"
+        "ld a,$02\n"
+        "jp npcSay\n"
+    "@first:\n"
+        "ld bc,$5abf\n"
+        "ld a,$03\n"
+        "jp npcSay"
+    ))
+
+    # And then make him give link a treasure.
+    apply_asm_code(parsed_sym, asm_code, "watchman@gift", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld bc,locations.watchmanGift\n"
+        "call giveTreasureAtLink\n"
+        "xor a\n"
+        "ld (wDisabledObjects),a\n"
+        "ld e,$44\n"
+        "inc a\n"
+        "ld (de),a\n"
+        "ret"
+    ))
 
 def change_subscreen(parsed_sym: sym, asm_code: dict):
     apply_asm_code(parsed_sym, asm_code, "subscreen1TreasureData", (

@@ -122,25 +122,25 @@ class CollectMode():
             if get_rando_settings()["romhack_version"] == "1.0_2":
                 item_id_limits.append(0x41)
 
+            item_bytes_subid = rom.read_bytes(addr.address_in_rom() + find_address_for_param_helper(item_ids[1], 0), 4)
+
             if item_ids[0] in item_id_limits:
                 addr += find_address_for_param_helper(item_ids[1], 0)
                 self.existing_item_collect_subids[location_name] = item_ids[1]
-                self.write_spawn_mode(rom.read_byte(addr.address_in_rom()), addr, spawn_mode, rom, location_name)
+                self.write_spawn_mode(item_bytes_subid[0], addr, spawn_mode, rom, location_name)
                 return item_ids
 
             if item_ids[0] in [0x41] and get_rando_settings()["romhack_version"] == "dev": # We need to change some item ids of all trade items in order to not cause conflict with them.
                 new_ids = self.find_empty_itemids("subscreen1")
                 print([hex(i) for i in new_ids], item_name)
                 if len(new_ids) > 0:
-                    addr += find_address_for_param_helper(item_ids[1], 0)
-                    item_bytes1 = rom.read_bytes(addr.address_in_rom(), 4)
                     for s in range(0x00, 0x70, 0x10):
                         for g in range(0x04):
                             for h in range(0x00, 0x09, 0x08):
-                                if (s + g + h) == item_bytes1[0]:
-                                    item_bytes1[0] = (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG)
+                                if (s + g + h) == item_bytes_subid[0]:
+                                    item_bytes_subid[0] = (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG)
                                     id_to_use = random.choice(new_ids)
-                                    return self.modify_item_data(id_to_use, item_bytes1, rom, item_ids)
+                                    return self.modify_item_data(id_to_use, item_bytes_subid, rom, item_ids)
 
 
             
@@ -149,34 +149,6 @@ class CollectMode():
 
             addr_end = self.parsed_sym.find_addr_end(self.tbank, offset, 0)
             subid = 0
-
-            # Parameters of a treasure object:
-            # param 0 is the collect mode (spawn + grab + (0x08 if you want to set an item flag, 0x00 otherwise))
-            # param 1 is the parameter of the item.
-            # param 2 is the text id for the item.
-            # param 3 is the graphic to show when the item is obtained.
-            others_to_add: list[int | list[int]] = []
-
-            # Structure for the others_to_add list variable:
-            # A list needs to be an element inside the variable. 
-            # The list should have the first element set to the entry point to get into in the treasureObjectData label.
-            # Then the last index can be an int to put into the item object (or a list of ints for the same purpose).
-
-            if item_ids[0] == 0x03:
-                others_to_add.extend([
-                    [1, [
-                        0x10, # Give ten bombs to the user.
-                        0x4d # Change text id to 4d for the normal bombs obtained prompt.
-                    ]]
-                ])
-
-            if item_ids[0] == 0x11:
-                others_to_add.extend([
-                    [1, [
-                        0x03, # Fix lantern item sprite while equipped and in the inventory.
-                        0x71 # Change text id to tell the user they got lantern
-                    ]]
-                ])
 
             collect_modes = []
             while addr.address_in_rom() < addr_end.address_in_rom():
@@ -192,12 +164,14 @@ class CollectMode():
                                 ):
                                     if h == 0x00:
                                         rom.write_byte(addr.address_in_rom(), (s + g + TREASURE_SET_ITEM_ROOM_FLAG))
-                                    for i in others_to_add:
-                                        a = addr.address_in_rom() + i[0]
-                                        if isinstance(i[1], list):
-                                            rom.write_bytes(a, i[1])
-                                        else:
-                                            rom.write_byte(a, i[1])
+                                    if item_name not in [
+                                        "Small Key",
+                                        "Master Key",
+                                        "Boss Key",
+                                        "Dungeon Map",
+                                        "Compass"
+                                    ]:
+                                        rom.write_bytes(addr.address_in_rom() + 1, item_bytes_subid[1:]) # Change item parameters.
                                     self.existing_item_collect_subids[location_name] = subid
                                     return [item_ids[0], self.existing_item_collect_subids[location_name]]
                                 subid += 1
@@ -217,7 +191,7 @@ class CollectMode():
                 self.existing_item_collect_subids[location_name] = self.collect_mode[0]
                 return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, rom, location_name)]
             except:
-                # Nothing was found
+                # Nothing was found (TODO: Implement this a better way)
                 addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
                 label = self.parsed_sym.find("label_findFromBankAndAddr", addr)
                 all_bytes = rom.read_bytes(addr.address_in_rom(), addr_end.address_in_rom() - addr.address_in_rom())

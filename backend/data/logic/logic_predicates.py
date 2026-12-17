@@ -33,14 +33,14 @@ def has_hard_logic():
 def has_sword():
     return {"any": [(i, 1) for i in swords]}
 
-def can_trigger_far_switch(pit_available: bool = False, can_use_bombs: bool = False):
+def can_trigger_far_switch(pit_available: bool = False, can_use_bombs: bool = False, can_use_sword_easily: bool = False):
     possible_items = ["Spinning Boomerang", "Seed Shooter", "Echo Hook"]
     if can_use_bombs:
         possible_items.extend(["Bombs (10)", "Bombchus (10)"])
     if not pit_available:
         possible_items.append({
             "all": [
-                ("conditional", has_medium_logic()),
+                ("conditional", has_medium_logic() or can_use_sword_easily),
                 {
                     "any": [
                         (i, 1) for i in swords.copy()

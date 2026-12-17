@@ -43,6 +43,9 @@ class Randomizer():
 
     def generate_seed(self):
         settings = get_rando_settings()
+        if "compatiable_with" in ISLANDS[settings["starting_island"]] and settings["romhack_version"] not in ISLANDS[settings["starting_island"]]["compatiable_with"]:
+            raise ValueError("Your starting island is not compatiable with romhack version " + settings["romhack_version"])
+
         # Check to see if the shuffle_all setting is checked. If so, check all other items assosiated with it.
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
@@ -162,7 +165,7 @@ class Randomizer():
                             data = self.location_data[loc]
                             if loc in self.locations_in_logic or loc in ignored_locations:
                                 continue
-                            if data["requirements"] == None or ("randomized" in data and not data["randomized"]):
+                            if data["requirements"] == None:
                                 self.locations_in_logic[loc] = settings["locations"][loc]
                             elif not (settings["open_all_islands"] and not self.post_check and not self.check_before_post):
                                 loic = loc
@@ -184,7 +187,7 @@ class Randomizer():
                             item_name = settings["locations"][loic]
                             self.temp_locations[loic] = item_name
                             self.locations_in_logic[loic] = self.temp_locations[loic]
-                            if not self.in_dungeon:
+                            if not self.in_dungeon and ("randomized" not in data or data["randomized"]):
                                 self.outside_locations[loic] = self.locations_in_logic[loic]
                             return True
                         
@@ -266,7 +269,11 @@ class Randomizer():
                                                     arr2.append(loc)
                                             junk_locs = arr2.copy()
                                         if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
-                                            junk_locs = list(self.temp_locations.keys())
+                                            arr2 = []
+                                            for a in self.temp_locations.keys():
+                                                if "randomized" not in self.location_data[a] or self.location_data[a]["randomized"]:
+                                                    arr2.append(a)
+                                            junk_locs = arr2.copy()
                                         if len(junk_locs) == 0 and not (((
                                             item.startswith("Small Key")
                                             or item.startswith("Boss Key")

@@ -30,6 +30,7 @@ ITEMS_DATA = {
     "Spinning Boomerang": {
         'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x06,
+        'subid': 0x04
     },
     "Lantern Of Dreams": {
         'classification': ItemClassification.progression,
@@ -56,6 +57,11 @@ ITEMS_DATA = {
     "Bombchus (10)": {
         'classification': ItemClassification.useful,
         'id': 0x0d,
+    },
+    "Dawn Bell": {
+        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'id': 0x0e,
+        'subid': 0x03
     },
     "Seed Shooter": {
         'classification': ItemClassification.progression_skip_if_islands_are_opened,
@@ -204,14 +210,12 @@ ITEMS_DATA = {
     "Small Key (Sky Spiral)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x06,
-        'hidden': True
+        'subid': 0x06
     },
     "Small Key (Frost Palace)": {
         'classification': ItemClassification.progression,
         'id': 0x30,
-        'subid': 0x07,
-        'hidden': True
+        'subid': 0x07
     },
     "Small Key (The Snakes' Burrow)": {
         'classification': ItemClassification.progression,
@@ -294,14 +298,12 @@ ITEMS_DATA = {
     "Boss Key (Sky Spiral)": {
         'classification': ItemClassification.progression,
         'id': 0x31,
-        'subid': 0x06,
-        'hidden': True
+        'subid': 0x06
     },
     "Boss Key (Frost Palace)": {
         'classification': ItemClassification.progression,
         'id': 0x31,
-        'subid': 0x07,
-        'hidden': True
+        'subid': 0x07
     },
     "Compass (Toy Chest)": {
         'classification': ItemClassification.filler,
@@ -326,14 +328,12 @@ ITEMS_DATA = {
     "Compass (Sky Spiral)": {
         'classification': ItemClassification.filler,
         'id': 0x32,
-        'subid': 0x06,
-        'hidden': True
+        'subid': 0x06
     },
     "Compass (Frost Palace)": {
         'classification': ItemClassification.filler,
         'id': 0x32,
-        'subid': 0x07,
-        'hidden': True
+        'subid': 0x07
     },
     "Dungeon Map (Toy Chest)": {
         'classification': ItemClassification.filler,
@@ -364,15 +364,13 @@ ITEMS_DATA = {
     "Dungeon Map (Frost Palace)": {
         'classification': ItemClassification.filler,
         'id': 0x33,
-        'subid': 0x07,
-        'hidden': True
+        'subid': 0x07
     },
 
     "Gasha Seed": {
         'classification': ItemClassification.filler,
         'id': 0x34,
-        'subid': 0x01,
-        'hidden': True
+        'subid': 0x01
     },
     
     #     "Maku Seed": {
@@ -380,7 +378,6 @@ ITEMS_DATA = {
     #         'id': 0x36
     #     },
 
-    # TODO: Trade Items (if any)
     "Sir Cork": {
         'classification': ItemClassification.progression_skip_if_islands_are_opened,
         'id': 0x41,
