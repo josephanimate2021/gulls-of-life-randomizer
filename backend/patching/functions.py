@@ -91,6 +91,9 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 bank, offset = interactionCodee8ScriptsAddr.__str__().split(":")
                 offsetAsInt = int(offset, 16) + 2
                 asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
+
+        if patch_data["romhack_version"] in ["1.0_1.1", "1.0_2"]:
+            fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
         if patch_data["romhack_version"] == "dev":
             fill_burried_heart_loc(parsed_sym, asm_code)
@@ -113,6 +116,21 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
+
+def fill_older_rupee_minigame_loc(parsed_sym: sym, asm_code: dict):
+    # Make the npc give link a normal treasure after the minigame is played.
+    fake_assembler = Z80Assembler([0], {}, bytes())
+    fake_assembler.add_block(Z80Block("00/0000/", (
+        "ld bc,$0002\n"
+        "call $0000\n"
+        "ret nz\n"
+        "ld de,$00\n"
+        "jp $0001"
+    )))
+    fake_assembler.compile_all()
+    mainBoomAddr = parsed_sym.find("label", "main@boom")[0]
+    bank, offset = mainBoomAddr.__str__().split(":")
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler.blocks[0].byte_array), 4)}/"] = "ld bc,locations.rupeeDigMinigame"
 
 def fill_singer_loc(parsed_sym: sym, asm_code: dict):
     # Fix a bug where link warps to the wrong room after waking up the singer.

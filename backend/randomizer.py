@@ -400,7 +400,7 @@ class Randomizer():
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
             ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
             ["runGaleSeedMenu", "runMapMenu"], ["impaNpc_determineTextAndPositionInHouse@val00", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition"],
-            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "balladeTunicEditorStart"]]
+            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "loadRememberedCompanion" if patch_data["romhack_version"] != "dev" else "balladeTunicEditorStart"]]
         if patch_data["romhack_version"] != "prototype":
             for group in range(2): # Remove outdoor interactions that aren't needed.
                 for i in range(0x00, 0xe0, 0x10):

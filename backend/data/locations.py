@@ -37,6 +37,20 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1
     },
+    "Mist Island (Real World): Rupee Dig Minigame": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island burried heartpiece",
+        "requirements": {
+            "all": [
+                ("Shovel", 1)
+            ]
+        },
+        "room": 0x1ac,
+        "shortName": "rupeeDigMinigame",
+        "compatiable_versions": ["1.0_1.1", "1.0_2"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1
+    },
     "Dark Lighthouse: Chest By Blue Statue": {
         "vanila_item": "Rupees (30)",
         "requirements": None,
