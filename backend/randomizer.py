@@ -32,12 +32,13 @@ class Randomizer():
                             
         return random.choice(filler_items)
 
-    def initRandoVars(self, post_check: bool = False):
+    def initRandoVars(self, post_check: bool = False, check_before_post: bool = False):
         self.outside_locations = {}
         self.temp_locations = {}
         self.in_dungeon = False
         self.gen_limit = 1000
         self.post_check = post_check
+        self.check_before_post = check_before_post
         self.modifed_locs = []
 
     def generate_seed(self):
@@ -45,13 +46,11 @@ class Randomizer():
         # Check to see if the shuffle_all setting is checked. If so, check all other items assosiated with it.
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
-        excempt_settings = ["guarentee_sword", "show_ballade_cutscenes", "disable_dream_timer", "vanilaize_rom", "max_out_dream_timer",
-                            "remove_cinematic_intro_sequence", "open_all_islands"]
         if settings["shuffle_all"]:
             for p, v in settings.items():
                 if p == "shuffle_all":
                     continue
-                if isinstance(v, bool) and p not in excempt_settings:
+                if isinstance(v, bool) and p.startswith("shuffle_"):
                     self.settings_copy[p] = True
 
         # Shuffle locations if the seed dosen't contain any.
@@ -151,7 +150,7 @@ class Randomizer():
                     print("Successfully ran the prefill script!", settings["locations"])
                 prefill()
                 if settings["logic"] != "none": # Run the actual randomizer logic
-                    self.initRandoVars()
+                    self.initRandoVars(check_before_post=not settings["open_all_islands"])
                     self.gen_attempts = 0
                     self.locations_in_logic = {}
                     ignored_locations = []
@@ -165,13 +164,13 @@ class Randomizer():
                                 continue
                             if data["requirements"] == None or ("randomized" in data and not data["randomized"]):
                                 self.locations_in_logic[loc] = settings["locations"][loc]
-                            else:
+                            elif not (settings["open_all_islands"] and not self.post_check and not self.check_before_post):
                                 loic = loc
                                 break
                         if isinstance(loic, bool):
                             if self.post_check:
                                 break
-                            self.initRandoVars(True)
+                            self.initRandoVars(self.check_before_post, True)
                             ignored_locations = []
                             continue
                         data = self.location_data[loic]

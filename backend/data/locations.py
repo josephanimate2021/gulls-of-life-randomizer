@@ -218,7 +218,7 @@ locations_data = {
     },
     "Toy Chest: Map Chest": {
         "vanila_item": get_item_names_from_dungeon(2)[0],
-        "requirements": None,
+        "requirements": can_dream_in_jingle(),
         "room": 0x043b,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -254,7 +254,7 @@ locations_data = {
     },
     "Toy Chest: Bommorang Chest": {
         "vanila_item": "Spinning Boomerang",
-        "requirements": None,
+        "requirements": can_dream_in_jingle(),
         "room": 0x0431,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -338,7 +338,11 @@ locations_data = {
     },
     "Lagoon of Vows (Real World): Diving Game (3m)": {
         "vanila_item": "Piece of Heart",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
         "room": 0x7d2,
         "shortName": "divingGameGift2",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
@@ -347,7 +351,11 @@ locations_data = {
     },
     "Lagoon of Vows (Real World): Diving Game (4m)": {
         "vanila_item": "Rupees (30)",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
         "room": 0x7d3,
         "shortName": "divingGameGift3",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
@@ -356,7 +364,11 @@ locations_data = {
     },
     "Lagoon of Vows (Real World): Diving Game (7m)": {
         "vanila_item": "Master Sword",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
         "room": 0x7d6,
         "shortName": "divingGameGift4",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
@@ -373,8 +385,7 @@ locations_data = {
         "room": 0x0540,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 3,
-        "compatiable_versions": ["dev"],
-        "island": 3
+        "compatiable_versions": ["dev"]
     },
     "Murmuring Reef: Small Key Drop": {
         "vanila_item": get_item_names_from_dungeon(3)[2],
@@ -388,12 +399,15 @@ locations_data = {
     },
     "Murmuring Reef: Compass Chest": {
         "vanila_item": get_item_names_from_dungeon(3)[1],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1)
+            ]
+        },
         "room": 0x053a,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
-        "island": 3
+        "compatiable_versions": ["dev"]
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
@@ -406,8 +420,7 @@ locations_data = {
         "room": 0x0537,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
-        "island": 3
+        "compatiable_versions": ["dev"]
     },
     "Murmuring Reef: Surfaced Rupee Chest": {
         "vanila_item": "Rupees (30)",
@@ -423,7 +436,11 @@ locations_data = {
     },
     "Murmuring Reef: Shells Puzzle": {
         "vanila_item": get_item_names_from_dungeon(3)[4],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Mermaid Suit", 1)
+            ]
+        },
         "room": 0x0539,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -527,7 +544,11 @@ locations_data = {
     },
     "Sleeping Forge: Chest With Pots and Ropes": {
         "vanila_item": get_item_names_from_dungeon(4)[0],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Power Bracelet", 1)
+            ]
+        },
         "room": 0x4b2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -535,7 +556,11 @@ locations_data = {
     },
     "Sleeping Forge: Chest above Yellow Statue": {
         "vanila_item": "Rupees (10)",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Power Bracelet", 1)
+            ]
+        },
         "room": 0x4af,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -555,7 +580,11 @@ locations_data = {
     },
     "Sleeping Forge: Cane Puzzle": {
         "vanila_item": get_item_names_from_dungeon(4)[4],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cane of Dreams", 1)
+            ]
+        },
         "room": 0x4ae,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -584,7 +613,7 @@ locations_data = {
     },
     "The Snakes' Burrow: Chest Under Armos": {
         "vanila_item": get_item_names_from_dungeon(11)[0],
-        "requirements": None,
+        "requirements": require_kill_normal_enemy(True),
         "room": 0x4d3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -594,7 +623,8 @@ locations_data = {
         "vanila_item": "Rupees (20)",
         "requirements": {
             "all": [
-                has_small_keys(11)
+                has_small_keys(11),
+                require_item_that_spits_ember()
             ]
         },
         "room": 0x4d6,
@@ -630,7 +660,11 @@ locations_data = {
     },
     "Echo Cathedral: Compass Chest": {
         "vanila_item": get_item_names_from_dungeon(5)[1],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x593,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -638,7 +672,11 @@ locations_data = {
     },
     "Echo Cathedral: Chest on Right Wing": {
         "vanila_item": "Rupees (20)",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x58e,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -646,7 +684,11 @@ locations_data = {
     },
     "Echo Cathedral: Dungeon Map Chest": {
         "vanila_item": get_item_names_from_dungeon(5)[0],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x592,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -654,7 +696,11 @@ locations_data = {
     },
     "Echo Cathedral: Chest on Left Wing": {
         "vanila_item": get_item_names_from_dungeon(5)[2],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x58b,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -699,7 +745,11 @@ locations_data = {
     },
     "Echo Cathedral: Chest on Very Right Wing": {
         "vanila_item": get_item_names_from_dungeon(5)[4],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x589,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],
@@ -707,7 +757,11 @@ locations_data = {
     },
     "Echo Cathedral: Chest Past Pit": {
         "vanila_item": "Rupees (10)",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                ("Cathedral Key", 1)
+            ]
+        },
         "room": 0x57f,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "compatiable_versions": ["dev"],

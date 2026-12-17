@@ -114,19 +114,14 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
 
 def change_subscreen(parsed_sym: sym, asm_code: dict):
     apply_asm_code(parsed_sym, asm_code, "subscreen1TreasureData", (
-        "; This is a list of treasures that are displayed on subscreen 1 if the player has them.\n"
-        ";   b0: treasure index\n"
-        ';   b1: "position" to draw the treasure at\n'
-        ";   b2: the slot index this treasure occupies\n"
-
         "; Row 1\n"
 		"db TREASURE_FLIPPERS,			$01, $00\n"
 		"db TREASURE_MERMAID_SUIT,		$01, $00\n"
 		"db TREASURE_POTION,			$04, $01\n"
 		"db TREASURE_41_00,			$07, $02\n"
 		"db TREASURE_EMPTY_BOTTLE,		$0a, $03\n"
-		"db TREASURE_41_01,		$1a, $03\n"
-		"db TREASURE_41_02,			$0a, $03\n"
+		"db TREASURE_FAIRY_POWDER,		$0a, $03\n"
+		"db TREASURE_ZORA_SCALE,			$0a, $03\n"
 		"db TREASURE_TOKAY_EYEBALL,		$0a, $03\n"
 		"db TREASURE_MAKU_SEED,			$0a, $03\n"
 		"db TREASURE_GASHA_SEED,			$0d, $04\n"
@@ -135,14 +130,14 @@ def change_subscreen(parsed_sym: sym, asm_code: dict):
 		"db TREASURE_GRAVEYARD_KEY,		$31, $05\n"
 		"db TREASURE_CHEVAL_ROPE,		$34, $06\n"
 		"db TREASURE_RICKY_GLOVES,		$34, $06\n"
-		"db TREASURE_ISLAND_CHART,		$34, $06\n"
+		"db TREASURE_41_00,		$34, $06\n"
 		"db $00,		$34, $06\n"
 		"db TREASURE_SCENT_SEEDLING,		$37, $07\n"
 		"db TREASURE_TUNI_NUT,			$37, $07\n"
 		"db TREASURE_BOMB_FLOWER,		$27, $07\n"
 		"db TREASURE_BOMB_FLOWER_LOWER_HALF,	$47, $07\n"
 		"db TREASURE_CROWN_KEY,			$37, $07\n"
-		"db TREASURE_BROTHER_EMBLEM,		$3a, $08\n"
+		"db TREASURE_41_02,		$3a, $08\n"
 		"db TREASURE_SLATE,			$3d, $09\n"
 
 		"; Row 3\n"
