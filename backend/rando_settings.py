@@ -76,6 +76,12 @@ SETTINGS = {
             "description": ["Lorsque cette option est activée, tous les objets du jeu seront mélangés.", "When enabled, all ingame items will be shuffled around."],
             "fr": "Mélanger les objets"
         },
+        "minigame_shuffle": {
+            "default": False,
+            "compatiable_romhack_builds": ["1.0_1.1", "1.0.2", "dev"],
+            "description": ["Lorsque cette option est activée, tous les mini-jeux proposeront des objets aléatoires, ce qui rendra la plupart d'entre eux indispensables pour terminer la partie.", "When enabled, all minigames will have random items, making most of them required in order to complete the run."],
+            "fr": "Shuffle des mini-jeux"
+        },
         "keysanity": {
             "default": False,
             "disabled": True,

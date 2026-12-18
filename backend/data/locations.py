@@ -37,19 +37,88 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1
     },
-    "Mist Island (Real World): Rupee Dig Minigame": {
+    "Mist Island (Real World): Rupee Dig Minigame V1": {
         "vanila_item": "Piece of Heart",
-        "region_name": "mist island burried heartpiece",
-        "requirements": {
-            "all": [
-                ("Shovel", 1)
-            ]
-        },
+        "region_name": "mist island rupee minigame v1",
+        "requirements": None,
         "room": 0x1ac,
         "shortName": "rupeeDigMinigame",
         "compatiable_versions": ["1.0_1.1", "1.0_2"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "island": 1
+        "island": 1,
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True
+    },
+    "Mist Island (Real World): Rupee Minigame V2 (Dig)": {
+        "vanila_item": "Piece of Heart", # TODO: Implement rings into the rando
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x5ea,
+        "shortName": "rupeeMinigameV2Dig",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True
+    },
+    "Mist Island (Real World): Rupee Minigame V2 Chest #1": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x1ac,
+        "bit_mask": 0x80,
+        "shortName": "rupeeMinigameV2FirstChest",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
+        "randomized": False, # TODO: Figure out how the balladeRingReward function actually works, and somehow manipuate it to give us a normal treasure while things keep working normally.
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True
+    },
+    "Mist Island (Real World): Rupee Minigame V2 (Mamono)": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x000, # TODO: Figure out archipelago implementation for this game.
+        "bit_mask": 0x01,
+        "shortName": "rupeeMinigameV2Mamono",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
+        "randomized": False, # TODO: figure out this one more.
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True
+    },
+    "Mist Island (Real World): Rupee Minigame V2 Chest #2": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x5ea,
+        "bit_mask": 0x80,
+        "shortName": "rupeeMinigameV2SecondChest",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True,
+    },
+    "Mist Island (Real World): Rupee Minigame V2 (Lynels)": {
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x5ee,
+        "shortName": "rupeeMinigameV2Lynels",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
+        "randomized": False, # TODO: Figure out a better way to make this location randomized without requring a jump from the balladeRingReward function.
+        #"hidden": False if get_rando_settings() is not None and get_rando_settings()["minigame_shuffle"] else True
+    },
+    "Mist Island (Real World): Rupee Minigame V2 Chest #3": { # This game isn't RNG based, so it's possible to win it as long as you're careful and know pacman. Because of that, there's no need for an option for this game.
+        "vanila_item": "Piece of Heart",
+        "region_name": "mist island rupee minigame v2",
+        "requirements": None,
+        "room": 0x5ee,
+        "bit_mask": 0x80,
+        "shortName": "rupeeMinigameV2ThirdChest",
+        "compatiable_versions": ["dev"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "island": 1,
     },
     "Dark Lighthouse: Chest By Blue Statue": {
         "vanila_item": "Rupees (30)",

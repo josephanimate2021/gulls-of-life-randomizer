@@ -115,8 +115,7 @@ ITEMS_DATA = {
     #},
     "Rupees (1)": {
         'classification': ItemClassification.filler,
-        'id': 0x28,
-        'subid': 0x00
+        'id': 0x28
     },
     "Rupees (5)": {
         'classification': ItemClassification.filler,
@@ -147,6 +146,11 @@ ITEMS_DATA = {
         'classification': ItemClassification.filler,
         'id': 0x28,
         'subid': 0x06
+    },
+    "Rupees (150)": {
+        'classification': ItemClassification.filler,
+        'id': 0x28,
+        'subid': 0x08
     },
     "Rupees (200)": {
         'classification': ItemClassification.filler,

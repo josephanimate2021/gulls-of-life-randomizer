@@ -19,6 +19,7 @@ class CollectMode():
         self.bank_caves = bank_caves
         self.patch_data = patch_data
         self.parsed_sym = parsed_sym
+        self.rupee_collect_modes = False
         self.itemsCount = {}
         self.item_name_replacements = {}
         self.new_collect_modes = {}
@@ -142,10 +143,48 @@ class CollectMode():
                                     id_to_use = random.choice(new_ids)
                                     return self.modify_item_data(id_to_use, item_bytes_subid, rom, item_ids)
 
+            if item_ids[0] == 0x28:
+                spawn_modes_in_order = [TREASURE_SPAWN_CHEST, TREASURE_SPAWN_INSTANT]
+                if not self.rupee_collect_modes:
+                    self.rupee_collect_modes = {}
+                    all_rupee_bytes = rom.read_bytes(addr.address_in_rom(), find_address_for_param_helper(9, 0))
+                    if not isinstance(self.bank_caves[self.treasureData_addr.bank], list):
+                        self.bank_caves[self.treasureData_addr.bank] = []
+                    treasureObjectData28Addr = self.parsed_sym.find("label", "treasureObjectData28")[0]
+                    bank, offset = treasureObjectData28Addr.__str__().split(":")
+                    treasureObjectData28AddrEnd = self.parsed_sym.find_addr_end(bank, offset, 0)
+                    self.bank_caves[self.treasureData_addr.bank].append([treasureObjectData28Addr.offset, treasureObjectData28AddrEnd.offset])
+                    asm_code[f"{self.tbank}/{simple_hex(int(self.toffset, 16) + find_address_for_param_helper(0x28, 0), 4)}/"] = "db $80\ndw rupeeObjects\ndb $00"
+                    for a in spawn_modes_in_order:
+                        self.rupee_collect_modes[a] = []
+                        arr = []
+                        i = 0
+                        for k in all_rupee_bytes:
+                            if i == 4:
+                                self.rupee_collect_modes[a].append(arr.copy())
+                                arr = []
+                                i = 0
+                            if i == 0:
+                                for s in range(0x00, 0x70, 0x10):
+                                    for g in range(0x04):
+                                        for h in range(0x00, 0x09, 0x08):
+                                            if (s + g + h) == k:
+                                                k = a + g + h
+                                                break
+                            arr.append(k if i == 0 else int(k))
+                            i += 1
+                        self.rupee_collect_modes[a].append(arr)
+                    code = ""
+                    for a in self.rupee_collect_modes.values():
+                        for b in a:
+                            code += "db "
+                            for c in b:
+                                code += f"${simple_hex(c)},"
+                            code = code[:len(code) - 1] + "\n"
+                    asm_code[f"{self.tbank}//rupeeObjects"] = code
 
-            
-            #if item_name == "Rupees":
-                #pass # TODO: Rupees here work alot differently than gifts of kinomi, so I can't just simply use process of elmination to determine the subid for each collect mode, so figure that part out.
+                item_ids[1] = (item_ids[1] * (spawn_modes_in_order.index(spawn_mode) + 1)) if spawn_mode in spawn_modes_in_order else item_ids[1]
+                return item_ids
 
             addr_end = self.parsed_sym.find_addr_end(self.tbank, offset, 0)
             subid = 0

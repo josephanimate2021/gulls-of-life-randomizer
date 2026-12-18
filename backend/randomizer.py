@@ -50,10 +50,11 @@ class Randomizer():
         self.settings_copy = settings.copy()
         open("rando_settings.json", "w").write(json.dumps(settings))
         if settings["shuffle_all"]:
+            shuffle_settings = ["keysanity"]
             for p, v in settings.items():
                 if p == "shuffle_all":
                     continue
-                if isinstance(v, bool) and p.startswith("shuffle_"):
+                if isinstance(v, bool) and (p.startswith("shuffle_") or p.endswith("_shuffle") or p in shuffle_settings):
                     self.settings_copy[p] = True
 
         # Shuffle locations if the seed dosen't contain any.

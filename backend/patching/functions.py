@@ -93,14 +93,15 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
 
         if patch_data["romhack_version"] in ["1.0_1.1", "1.0_2"]:
-            fill_older_rupee_minigame_loc(parsed_sym, asm_code)
+            if patch_data["minigame_shuffle"]:
+                fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
         if patch_data["romhack_version"] == "dev":
             fill_burried_heart_loc(parsed_sym, asm_code)
             fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
             fill_hideandseek_loc(parsed_sym, asm_code)
-            fill_diving_minigame_locs(parsed_sym, asm_code)
+            fill_diving_locs(parsed_sym, asm_code)
             change_lila_tradeitem(parsed_sym, asm_code)
             fill_red_goron_loc(parsed_sym, asm_code)
             fill_red_hardhat_worker_loc(parsed_sym, asm_code)
@@ -110,12 +111,52 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_mother_plume_loc(parsed_sym, asm_code)
             fill_watchman_loc(parsed_sym, asm_code)
             fill_singer_loc(parsed_sym, asm_code)
+            fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["minigame_shuffle"])
             change_subscreen(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
+
+def fill_rupee_minigame_loc(parsed_sym: sym, asm_code: dict, shuffled_2_games: bool = False):
+    fake_assembler2 = Z80Assembler([0], {}, bytes())
+
+    # Make all treasure chests give seperate items.
+    forainChestEmptyAddr = parsed_sym.find("label", "forainChest@empty")[0]
+    bank, offset = forainChestEmptyAddr.__str__().split(":")
+    fake_assembler2.add_block(Z80Block("00/0000/", (
+        "ld bc,$0000\n"
+        "call $0001\n"
+        "ld e,$00\n"
+        "ld a,$02\n"
+        "ld (de),a\n"
+        "ret"
+    )))
+    fake_assembler2.compile_all()
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler2.blocks[0].byte_array), 4)}/"] = f"ld bc,locations.rupeeMinigameV2ThirdChest\ncall giveSeperateItemsFromChests"
+    globalFlagSetTable = "\ncall setGlobalFlag\n".join([("ld a,$" + simple_hex(i)) for i in range(0x67, 0x6a)])
+    asm_code[f"{bank}//giveSeperateItemsFromChests"] = (
+        "call forainChest@index\n"
+        "and $02\n"
+        "jr nz,@giveTreasure\n"
+        "call forainChest@index\n"
+        "and $01\n"
+        "ld bc,locations.rupeeMinigameV2SecondChest\n"
+        "jr nz,@giveTreasure\n"
+        "ld bc,locations.rupeeMinigameV2FirstChest\n"
+    "@giveTreasure:\n"
+        "call giveTreasureAtLink\n"
+        "ret"
+    ) if shuffled_2_games else (
+        "call giveTreasureAtLink\n"
+        "ld a,$80\n"
+        "ld ($c8ac),a\n"
+        "ld ($caea),a\n"
+        f"{globalFlagSetTable}\n"
+        "call setGlobalFlag\n"
+        "ret"
+    )
 
 def fill_older_rupee_minigame_loc(parsed_sym: sym, asm_code: dict):
     # Make the npc give link a normal treasure after the minigame is played.
@@ -438,11 +479,15 @@ def fill_red_hardhat_worker_loc(parsed_sym: sym, asm_code: dict):
     # Append code
     apply_all_asm_codes(parsed_sym, asm_code, code_suff)
 
-def fill_diving_minigame_locs(parsed_sym: sym, asm_code: dict):
+def fill_diving_locs(parsed_sym: sym, asm_code: dict):
     code_stuff = []
 
-    # Have the surf instructor not check for anything.
-    code_stuff.append(["surfInstructor@idle", "nop\nnop\nnop"])
+    # Have the surf instructor check for flippers instead of required essences to prevent accidental drowning and not require dungeon completion.
+    code_stuff.append(["surfInstructor@idle", (
+        "ld a,TREASURE_FLIPPERS\n"
+        "call checkTreasureObtained\n"
+        "jp nc,surfInstructor@villager"
+    )])
 
     # Don't check for the max depth.
     code_stuff.append(["fosseAir@init", (
