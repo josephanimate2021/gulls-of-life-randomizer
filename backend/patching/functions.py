@@ -93,7 +93,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
 
         if patch_data["romhack_version"] in ["1.0_1.1", "1.0_2"]:
-            if patch_data["minigame_shuffle"]:
+            if patch_data["shuffle_ninigames_that_use_RNG"]:
                 fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
         if patch_data["romhack_version"] == "dev":
@@ -111,7 +111,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_mother_plume_loc(parsed_sym, asm_code)
             fill_watchman_loc(parsed_sym, asm_code)
             fill_singer_loc(parsed_sym, asm_code)
-            fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["minigame_shuffle"])
+            fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["shuffle_ninigames_that_use_RNG"])
             change_subscreen(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
@@ -120,12 +120,12 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
 
 def fill_rupee_minigame_loc(parsed_sym: sym, asm_code: dict, shuffled_2_games: bool = False):
-    fake_assembler2 = Z80Assembler([0], {}, bytes())
+    fake_assembler = Z80Assembler([0], {}, bytes())
 
     # Make all treasure chests give seperate items.
     forainChestEmptyAddr = parsed_sym.find("label", "forainChest@empty")[0]
     bank, offset = forainChestEmptyAddr.__str__().split(":")
-    fake_assembler2.add_block(Z80Block("00/0000/", (
+    fake_assembler.add_block(Z80Block("00/0000/", (
         "ld bc,$0000\n"
         "call $0001\n"
         "ld e,$00\n"
@@ -133,8 +133,8 @@ def fill_rupee_minigame_loc(parsed_sym: sym, asm_code: dict, shuffled_2_games: b
         "ld (de),a\n"
         "ret"
     )))
-    fake_assembler2.compile_all()
-    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler2.blocks[0].byte_array), 4)}/"] = f"ld bc,locations.rupeeMinigameV2ThirdChest\ncall giveSeperateItemsFromChests"
+    fake_assembler.compile_all()
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler.blocks[0].byte_array), 4)}/"] = f"ld bc,locations.rupeeMinigameV2ThirdChest\ncall giveSeperateItemsFromChests"
     globalFlagSetTable = "\ncall setGlobalFlag\n".join([("ld a,$" + simple_hex(i)) for i in range(0x67, 0x6a)])
     asm_code[f"{bank}//giveSeperateItemsFromChests"] = (
         "call forainChest@index\n"
@@ -158,6 +158,178 @@ def fill_rupee_minigame_loc(parsed_sym: sym, asm_code: dict, shuffled_2_games: b
         "ret"
     )
 
+    # Make the lynel minigame give link a normal item instead of a ring.
+    mainEndingAddr = parsed_sym.find("label", "main@ending")[0]
+    bank, offset = mainEndingAddr.__str__().split(":")
+    asm_code[f"{bank}/{offset}/"] = (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "ld e,$71\n" # Interaction.var31
+        "ld a,(de)\n"
+        "or a\n"
+        "jr z,@stage2\n"
+        "cp $01\n"
+        "jr nz,@stage1\n"
+        "inc a\n"
+        "ld (de),a\n"
+        "ld e,$47\n"
+        "ld a,$5a\n"
+        "ld (de),a\n"
+        "ret\n"
+    "@stage1:\n"
+        "ld e,$47\n" # Interaction.counter2
+        "ld a,(de)\n"
+        "dec a\n"
+        "ld (de),a\n"
+        "ret nz\n"
+        "ld e,$71\n"
+        "xor a\n"
+        "ld (de),a\n"
+    "@stage2:\n"
+        "ld a,(wActiveRoom)\n"
+        "cp $ee\n"
+        "jr nz,@stage3\n"
+        "ld a,(wBalladePacState)\n"
+        "cp $02\n"
+        "jr nz,@stage3\n"
+        "call getThisRoomFlags\n"
+        "bit 6,(hl)\n"
+        "jr nz,@stage3\n"
+        "call lynelGiveItem\n"
+        "ld e,$71\n"
+        "ld a,$01\n"
+        "ld (de),a\n"
+        "ret\n"
+    "@stage3:\n"
+        "ld e,$44\n"
+        "ld a,$03\n"
+        "ld (de),a\n"
+        "ld a,(wBalladePacState)\n"
+        "cp $02\n"
+        "jr nz,@toBarker\n"
+        "ld a,(wActiveRoom)\n"
+        "cp $ee\n"
+        "jr z,@toBarker\n"
+        "ld a,$85\n"
+        "ld (wWarpDestGroup),a\n"
+        "ld a,$ee\n"
+        "ld (wWarpDestRoom),a\n"
+        "ld a,$77\n"
+        "ld (wWarpDestPos),a\n"
+        "xor a\n"
+        "ld (wWarpTransition),a\n"
+        "ld a,$03\n"
+        "ld (wWarpTransition2),a\n"
+        "ld a,SND_ENTERCAVE\n"
+        "jp playSound\n"
+    "@toBarker:\n"
+        "ld a,$81\n"
+        "ld (wWarpDestGroup),a\n"
+        "ld a,$ac\n"
+        "ld (wWarpDestRoom),a\n"
+        "ld a,$27\n"
+        "ld (wWarpDestPos),a\n"
+        "xor a\n"
+        "ld (wWarpTransition),a\n"
+        "ld a,$03\n"
+        "ld (wWarpTransition2),a\n"
+        "ret"
+    )
+    asm_code[f"{bank}//lynelGiveItem"] = (
+        "call getThisRoomFlags\n"
+        "set 6,(hl)\n"
+        "ld bc,locations.rupeeMinigameV2Lynels\n"
+        "call createTreasure\n"
+        "ret nz\n"
+        "push de\n"
+        "ld de,w1Link.yh\n"
+        "call objectCopyPosition_rawAddress\n"
+        "pop de\n"
+        "xor a\n"
+        "ret"
+    )
+    if shuffled_2_games:
+        # Make the mamono minigame give link a normal treasure.
+        mainDefeatedAddr = parsed_sym.find("label", "main@defeated")[0]
+        bank, offset = mainDefeatedAddr.__str__().split(":")
+        asm_code[f"{bank}/{offset}/"] = (
+            "ld a,(wBalladeMamonoTmp)\n"
+            "ld hl,wBalladeMamonoXp\n"
+            "add a,(hl)\n"
+            "ld (hl),a\n"
+            "call main@checkLevelUp\n"
+            "ld hl,wBalladeMamonoLeft\n"
+            "dec (hl)\n"
+            "ret nz\n"
+            "ld a,$02\n"
+            "ld (wBalladeMamonoState),a\n"
+            "ld a,SND_SOLVEPUZZLE\n"
+            "call playSound\n"
+            "ld a,(wBalladeCreuseLevel)\n"
+            "or a\n"
+            "ld bc,$5a48\n"
+            "jp z,showText\n"
+            "ld a,(wBalladeMamonoHurt)\n"
+            "or a\n"
+            "ld bc,$5b3e\n"
+            "jp nz,@giveItem\n"
+            "ld a,$68\n" # GLOBALFLAG_BALLADE_FORAIN_MAMONO
+            "call checkGlobalFlag\n"
+            "jr nz,@onlyOne\n"
+            "ld a,$68\n"
+            "call setGlobalFlag\n"
+            "ld bc,$5c32\n"
+            "jp @giveItem\n"
+        "@onlyOne:\n"
+            "ld bc,$5b3f\n"
+            "jp showText\n"
+        "@giveItem:\n"
+            "call showText\n"
+            "call getThisRoomFlags\n"
+            "set 6,(hl)\n"
+            "ld bc,locations.rupeeMinigameV2Mamono\n"
+            "jp mamonoGiveItem"
+        )
+        asm_code[f"{bank}//mamonoGiveItem"] = (
+            "call createTreasure\n"
+            "ret nz\n"
+            "ld a,$10\n"
+            "ld ($c8ea),a\n"
+            "ld ($c808),a\n"
+            "ld de,w1Link.yh\n"
+            "jp objectCopyPosition_rawAddress"
+        )
+
+        # Make the rupee dig minigame give link a normal item.
+        mainMineWinAddr = parsed_sym.find("label", "main@mineWin")[0]
+        bank, offset = mainMineWinAddr.__str__().split(":")
+        asm_code[f"{bank}/{offset}/"] = (
+            "ld a,$02\n"
+            "ld (wBalladeMamonoState),a\n"
+            "ld a,SND_SOLVEPUZZLE\n"
+            "call playSound\n"
+            "ld bc,$5a48\n"
+            "ld a,(wBalladeCreuseLevel)\n"
+            "or a\n"
+            "jr z,@giveItem\n"
+            "ld a,$67\n" # GLOBALFLAG_BALLADE_FORAIN_CREUSE (Hey, it's the 67 meme)
+            "call checkGlobalFlag\n"
+            "jr nz,@giveItem\n"
+            "ld a,$67\n"
+            "call setGlobalFlag\n"
+            "ld bc,$5c31\n"
+        "@giveItem:\n"
+            "call showText\n"
+            "jp rupeeDigGiveitem"
+        )
+        asm_code[f"{bank}//rupeeDigGiveitem"] = (
+            "ld a,$40\n"
+            "ld ($c808),a\n"
+            "ld bc,locations.rupeeMinigameV2Dig\n"
+            "jp mamonoGiveItem"
+        )
+
 def fill_older_rupee_minigame_loc(parsed_sym: sym, asm_code: dict):
     # Make the npc give link a normal treasure after the minigame is played.
     fake_assembler = Z80Assembler([0], {}, bytes())
@@ -171,7 +343,7 @@ def fill_older_rupee_minigame_loc(parsed_sym: sym, asm_code: dict):
     fake_assembler.compile_all()
     mainBoomAddr = parsed_sym.find("label", "main@boom")[0]
     bank, offset = mainBoomAddr.__str__().split(":")
-    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler.blocks[0].byte_array), 4)}/"] = "ld bc,locations.rupeeDigMinigame"
+    asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler.blocks[0].byte_array), 4)}/"] = "ld bc,locations.rupeeMinigame"
 
 def fill_singer_loc(parsed_sym: sym, asm_code: dict):
     # Fix a bug where link warps to the wrong room after waking up the singer.

@@ -13,6 +13,7 @@ DEFINES = {
     "SND_CLINK":"$50",
     "SND_ERROR":"$5a",
     "SND_SOLVEPUZZLE_2":"$5b",
+    "SND_ENTERCAVE": "$6e",
     "SND_TELEPORT":"$8d",
     "SND_GETSEED": "$5e",
     "SND_COMPASS": "$a2",
@@ -208,4 +209,10 @@ DEFINES = {
     "hCameraY":"$aa",
     "hCameraX":"$ac",
     "hMusicVolume":"$b6",
+
+	# wram
+    "w1Link.state":"$d004",
+    "w1Link.angle":"$d009",
+    "w1Link.yh":"$d00b",
+    "w1Link.xh":"$d00d",
 }

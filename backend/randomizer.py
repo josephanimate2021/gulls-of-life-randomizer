@@ -265,7 +265,7 @@ class Randomizer():
                                                 if (
                                                     "dungeon" in self.location_data[loc] 
                                                     and self.location_data[loc]["dungeon"] == data["dungeon"]
-                                                    and not loc.endswith("Boss")
+                                                    and not loc.endswith(" Boss")
                                                 ) and loc != loic:
                                                     arr2.append(loc)
                                             junk_locs = arr2.copy()

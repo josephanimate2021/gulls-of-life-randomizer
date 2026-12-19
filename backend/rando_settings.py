@@ -76,11 +76,11 @@ SETTINGS = {
             "description": ["Lorsque cette option est activée, tous les objets du jeu seront mélangés.", "When enabled, all ingame items will be shuffled around."],
             "fr": "Mélanger les objets"
         },
-        "minigame_shuffle": {
+        "shuffle_ninigames_that_use_RNG": {
             "default": False,
             "compatiable_romhack_builds": ["1.0_1.1", "1.0.2", "dev"],
-            "description": ["Lorsque cette option est activée, tous les mini-jeux proposeront des objets aléatoires, ce qui rendra la plupart d'entre eux indispensables pour terminer la partie.", "When enabled, all minigames will have random items, making most of them required in order to complete the run."],
-            "fr": "Shuffle des mini-jeux"
+            "description": ["Lorsque cette option est activée, tous les mini-jeux dont l'achèvement dépend d'un générateur aléatoire (RNG) devront être validés au cours de votre partie pour pouvoir progresser dans le jeu. Par défaut, cette option est désactivée afin d'éviter que vous ne restiez bloqué au cours de votre partie.", "When enabled, all minigames that rely on RNG to be completed will be required to be checked off during your run in order to get somewhere in the game. By default, this option is disabled to help prevent you from getting stuck in your run."],
+            "fr": "Mini-jeux aléatoires utilisant un générateur de nombres aléatoires (RNG)"
         },
         "keysanity": {
             "default": False,
