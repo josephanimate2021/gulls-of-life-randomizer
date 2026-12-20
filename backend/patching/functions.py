@@ -93,7 +93,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "dw getItemFromMistWorker"
 
         if patch_data["romhack_version"] in ["1.0_1.1", "1.0_2"]:
-            if patch_data["shuffle_ninigames_that_use_RNG"]:
+            if patch_data["shuffle_minigames_that_use_RNG"]:
                 fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
         if patch_data["romhack_version"] == "dev":
@@ -111,7 +111,8 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_mother_plume_loc(parsed_sym, asm_code)
             fill_watchman_loc(parsed_sym, asm_code)
             fill_singer_loc(parsed_sym, asm_code)
-            fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["shuffle_ninigames_that_use_RNG"])
+            fill_graveyard_dive_loc(parsed_sym, asm_code)
+            fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["shuffle_minigames_that_use_RNG"])
             change_subscreen(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
@@ -398,7 +399,7 @@ def change_subscreen(parsed_sym: sym, asm_code: dict):
 		"db TREASURE_FLIPPERS,			$01, $00\n"
 		"db TREASURE_MERMAID_SUIT,		$01, $00\n"
 		"db TREASURE_POTION,			$04, $01\n"
-		"db TREASURE_41_00,			$07, $02\n"
+		"db TREASURE_41_02,			$07, $02\n"
 		"db TREASURE_EMPTY_BOTTLE,		$0a, $03\n"
 		"db TREASURE_FAIRY_POWDER,		$0a, $03\n"
 		"db TREASURE_ZORA_SCALE,			$0a, $03\n"
@@ -410,9 +411,9 @@ def change_subscreen(parsed_sym: sym, asm_code: dict):
 		"db TREASURE_GRAVEYARD_KEY,		$31, $05\n"
 		"db TREASURE_CHEVAL_ROPE,		$34, $06\n"
 		"db TREASURE_RICKY_GLOVES,		$34, $06\n"
-		"db TREASURE_41_00,		$34, $06\n"
-		"db $00,		$34, $06\n"
-		"db TREASURE_SCENT_SEEDLING,		$37, $07\n"
+		"db TREASURE_41_01,		$34, $06\n"
+		"db TREASURE_MEMBERS_CARD,		$34, $06\n"
+		"db TREASURE_41_00,		$37, $07\n"
 		"db TREASURE_TUNI_NUT,			$37, $07\n"
 		"db TREASURE_BOMB_FLOWER,		$27, $07\n"
 		"db TREASURE_BOMB_FLOWER_LOWER_HALF,	$47, $07\n"
@@ -614,7 +615,7 @@ def fill_red_hardhat_worker_loc(parsed_sym: sym, asm_code: dict):
         "call npcCheckTalk\n"
         "ret z\n"
         "ld a,(wEssencesObtained)\n"
-        "and $08\n"
+        "and $08\n" # The user would be in go mode anyway, so there's no point of coming back to this guy if he's filled with an item that didn't help them progress further.
         "ld bc,$5a85\n"
         "jr nz,@say\n"
         "ld a,($c719)\n"
@@ -654,19 +655,23 @@ def fill_red_hardhat_worker_loc(parsed_sym: sym, asm_code: dict):
 def fill_diving_locs(parsed_sym: sym, asm_code: dict):
     code_stuff = []
 
-    # Have the surf instructor check for flippers instead of required essences to prevent accidental drowning and not require dungeon completion.
-    code_stuff.append(["surfInstructor@idle", (
-        "ld a,TREASURE_FLIPPERS\n"
-        "call checkTreasureObtained\n"
-        "jp nc,surfInstructor@villager"
-    )])
+    # Have the surf instructor not check for anything.
+    code_stuff.append(["surfInstructor@idle", "nop\nnop\nnop"])
 
-    # Don't check for the max depth.
+    # Modify fosse frames to my new one.
     code_stuff.append(["fosseAir@init", (
         "call interactionIncState\n"
         "ld l,$46\n" # Interaction.counter1
-        "ld (hl),FOSSE_FRAMES\n"
-        "nop"
+        "ld (hl),FOSSE_FRAMES"
+    )])
+
+    # Have the max depth function check for flippers instead to prevent link from dying.
+    code_stuff.append(["fosseMaxDepth", (
+        "ld a,TREASURE_FLIPPERS\n"
+	    "call checkTreasureObtained\n"
+        "ret nc\n"
+        "ld a,$ff\n"
+        "ret"
     )])
 
     # Modify the fosse timer in the breathe section of fosseAir.
@@ -803,7 +808,7 @@ def change_lila_tradeitem(parsed_sym: sym, asm_code: dict):
     # Step 1, change the treasure to be our modified tradeitem.
     code_stuff.append(["lila@idle", (
         "ld a,(wEssencesObtained)\n"
-        "and $02\n"
+        "and $02\n" # There's no point of a trade sequence if we already completed D2 while being able to dream without the Sir Cork.
         "jr nz,@beginTalking\n"
         "ld a,$59 ; GLOBALFLAG_BALLADE_LILA_ASLEEP\n"
         "call checkGlobalFlag\n"
@@ -856,7 +861,7 @@ def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
     burriedHeartAddr = parsed_sym.find("label", "buriedHeart@watch")[0]
     bank, offset = burriedHeartAddr.__str__().split(":")
     fake_assembler = Z80Assembler([0], {}, bytes())
-    fake_assembler.add_block(Z80Block(f"00/0000/", (
+    fake_assembler.add_block(Z80Block("00/0000/", (
         "call $0000\n"
         "ld b,a\n"
         "ld e,$71\n"
@@ -871,6 +876,61 @@ def fill_burried_heart_loc(parsed_sym: sym, asm_code: dict):
     fake_assembler.compile_all()
     offsetAsInt = int(offset, 16) + len(fake_assembler.blocks[0].byte_array)
     asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = "ld bc,locations.buriedHeart"
+
+def fill_graveyard_dive_loc(parsed_sym: sym, asm_code: dict):
+    # Give a randomized item from the dive.
+    mainSurfacedAddr = parsed_sym.find("label", "main@surfaced")[0]
+    mainResetAddr = parsed_sym.find("label", "main@reset")[0]
+    mainResetLowByte = simple_hex(value_to_byte_array(mainResetAddr.offset, 2)[0])
+    apply_asm_code(parsed_sym, asm_code, "main@watching", (
+        "cp $01\n"
+        "ret nz\n"
+        "ld a,(wLinkSwimmingState)\n"
+        "rlca\n"
+        f"jr nc,${simple_hex(value_to_byte_array(mainSurfacedAddr.offset, 2)[0])}\n"
+        "ld a,(w1Link.yh)\n"
+        "and $f0\n"
+        "cp $60\n" # TRESOR_ROW (Y position)
+        f"jr nz,${mainResetLowByte}\n"
+        "ld a,(w1Link.xh)\n"
+        "and $e0\n"
+        "cp $40\n" # TRESOR_X
+        f"jr nz,${mainResetLowByte}\n"
+
+        # Remove requirement for the mermaid suit.
+        "nop\n"
+        "nop\n"
+        "nop\n"
+
+        "ld a,$78\n"
+        "ld ($d007),a\n" # w1Link.counter2
+
+        "ld h,d\n"
+        "ld l,$46\n"
+        "inc (hl)\n"
+        "ld a,(hl)\n"
+        "cp $3c\n"
+        "ret c\n"
+        "ld (hl),$00\n"
+        "inc l\n"
+        "inc (hl)\n"
+        "ld a,(hl)\n"
+        "cp $00\n" # Change the seconds to 0 to make things less confusing and because most people may prefer they fetch the item on instant dives (like seasons archipelago randomizer)
+        "ret c\n"
+        "ld l,$44\n"
+        "ld (hl),$02\n"
+        "call getThisRoomFlags\n"
+        "set 6,(hl)\n"
+        "ld a,$01\n"
+        "ld ($d007),a\n"
+        "ld a,SND_SOLVEPUZZLE\n"
+        "call playSound\n"
+        "ld bc,locations.graveyardDive\n"
+        "call createTreasure\n"
+        "ret nz\n"
+        "ld de,w1Link.yh\n"
+        "jp objectCopyPosition_rawAddress"
+    ))
 
 def fill_graveyard_grandma_loc(parsed_sym: sym, asm_code: dict):
     # Make the grandma give link a normal treasure

@@ -46,7 +46,7 @@ locations_data = {
         "compatiable_versions": ["1.0_1.1", "1.0_2"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
-        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_ninigames_that_use_RNG"] else True
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
     },
     "Mist Island (Real World): Rupee Minigame V2 (Dig)": {
         "vanila_item": "Piece of Heart", # TODO: Implement rings into the rando
@@ -58,7 +58,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
-        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_ninigames_that_use_RNG"] else True
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
     },
     "Mist Island (Real World): Rupee Minigame V2 Chest #1": {
         "vanila_item": "Piece of Heart",
@@ -70,7 +70,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
-        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_ninigames_that_use_RNG"] else True
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
     },
     "Mist Island (Real World): Rupee Minigame V2 (Mamono)": {
         "vanila_item": "Piece of Heart",
@@ -82,7 +82,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
-        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_ninigames_that_use_RNG"] else True
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
     },
     "Mist Island (Real World): Rupee Minigame V2 Chest #2": {
         "vanila_item": "Piece of Heart",
@@ -94,7 +94,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
-        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_ninigames_that_use_RNG"] else True,
+        "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True,
     },
     "Mist Island (Real World): Rupee Minigame V2 (Lynels)": {
         "vanila_item": "Piece of Heart",
@@ -237,7 +237,16 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "dungeon": 1
     },
-    #TODO: Essence check (d1).
+    "Dark Lighthouse: Verse": {
+        "vanila_item": "Verse #1",
+        "requirements": None,
+        "shortName": "d1Verse",
+        "room": 0x411,
+        "not_compatiable_versions": ["prototype"],
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "dungeon": 1,
+        "randomized": False
+    },
     #"Mist Island (Real World): Mist Inn Guy": { TODO: This guy is the one who provides you a check after the end of d1. Implement static item handling first before implementing him.
         #"vanila_item": "Dream Notebook",
         #"requirements": None,
@@ -367,6 +376,16 @@ locations_data = {
         "shortName": "d2Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "dungeon": 2,
+        "compatiable_versions": ["1.0_2", "dev"],
+    },
+    "Toy Chest: Verse": {
+        "vanila_item": "Verse #2",
+        "requirements": None,
+        "room": 0x42e,
+        "shortName": "d2Verse",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "dungeon": 2,
+        "randomized": False,
         "compatiable_versions": ["1.0_2", "dev"],
     },
     # TODO: Essence check (D2)
@@ -541,6 +560,16 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "compatiable_versions": ["dev"],
     },
+    "Murmuring Reef: Verse": { # TODO: Dungeons 3-7 have the essence pedestal in the same room as the boss, somehow make AP detect this location and others following that seperately.
+        "vanila_item": "Verse #3",
+        "requirements": None,
+        "room": 0x536,
+        "shortName": "d3Boss",
+        "dungeon": 3,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "randomized": False
+    },
     "Ember Peak (Real World): Starting Gift": {
         "vanila_item": "Rupees (20)",
         "requirements": None,
@@ -685,12 +714,34 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "dungeon": 4
     },
+    "Sleeping Forge: Verse": {
+        "vanila_item": "Verse #4",
+        "requirements": None,
+        "room": 0x4bf,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "dungeon": 4,
+        "randomized": False
+    },
     "Isle of Echoes (Real World): Old Man": {
         "vanila_item": "Shovel",
         "requirements": None,
         "room": 0x325,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "graveyardOldManGift",
+        "compatiable_versions": ["dev"],
+        "island": 5
+    },
+    "Isle of Echoes (Real World): Dive": {
+        "vanila_item": "Piece of Heart",
+        "requirements": {
+            "all": [
+                ("Zora's Flippers", 1) # We only need the flippers. Plus it's better to make things less confusing for new users.
+            ]
+        },
+        "room": 0x174,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "graveyardDive",
         "compatiable_versions": ["dev"],
         "island": 5
     },
@@ -850,7 +901,7 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "dungeon": 5
     },
-    "Echo Cathedral: Verse Pedestal": {
+    "Echo Cathedral: Verse": {
         "vanila_item": "Verse #5",
         "requirements": {
             "all": [
@@ -973,6 +1024,15 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "dungeon": 6
     },
+    "Sky Sprial: Verse": {
+        "vanila_item": "Verse #6",
+        "requirements": None,
+        "room": 0x454,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "randomized": False,
+        "dungeon": 6
+    },
     "Isle of the Great Sleep (Real World): Watchman": {
         "vanila_item": "Seed Shooter",
         "requirements": None,
@@ -1091,6 +1151,15 @@ locations_data = {
         "compatiable_versions": ["dev"],
         "dungeon": 7
     },
+    "Frost Palace: Verse": {
+        "vanila_item": "Verse #7",
+        "requirements": None,
+        "room": 0x464,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "randomized": False,
+        "dungeon": 7
+    },
     "Isle of the Great Sleep (Real World): Gift from Sleeping Lady": {
         "vanila_item": "Piece of Heart",
         "requirements": {
@@ -1109,13 +1178,62 @@ locations_data = {
         "requirements": require_item_that_spits_ember() | {
             "all": [
                 # TODO: Required verses to enter sleepless tower.
-                (i, 1) for i in VERSES
+                (VERSES[i], 1) for i in range(len(VERSES)) if i < 7
             ]
         },
         "room": 0x5c1,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
-        "randomized": False # This location does not work right now.
+        "randomized": False, # This location does not work right now.
+        "dungeon": 8
+    },
+    "Sleepless Tower: Verse": {
+        "vanila_item": "Verse #8",
+        "requirements": require_kill_normal_enemy(),
+        "room": 0x5c4,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "randomized": False,
+        "dungeon": 8
+    },
+    # Postgame Locations (not randomized because I want to give out generous rupees for game completion)
+    "Gull Island (Dream World): House Gift #1": {
+        "vanila_item": "Rupees (150)",
+        "requirements": {
+            "all": [
+                # TODO: Verse sanity.
+                (i, 1) for i in VERSES
+            ],
+            "any": [
+                ("conditional", get_rando_settings() is not None and int(get_rando_settings()["starting_sword_level"]) == 1),
+                ("Master Sword", 1)
+            ],
+            "all": [
+                {
+                    "any": [
+                        can_jump_1_wide(),
+                        ("Zora's Flippers", 1)
+                    ]
+                },
+                ("Power Bracelet", 1)
+            ]
+        },
+        "room": 0x5bf,
+        "shortName": "gameCompletionGift1",
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "compatiable_versions": ["dev"],
+        "island": 9,
+        "randomized": False
+    },
+    "Gull Island (Dream World): House Gift #2": {
+        "vanila_item": "Rupees (200)",
+        "requirements": None,
+        "room": 0x5b6,
+        "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
+        "shortName": "gameCompletionGift2",
+        "compatiable_versions": ["dev"],
+        "island": 9,
+        "randomized": False
     }
 }
 

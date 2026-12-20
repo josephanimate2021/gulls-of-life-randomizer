@@ -428,7 +428,7 @@ class Randomizer {
         for (const elem of document.getElementById("rando_settings").children) {
             if (!elem.id) continue
             if (elem.id == "romhack_version") {
-                if (this.rando_settings[elem.id] != elem.value) this.rando_settings.locations = {}
+                if (this.rando_settings[elem.id] != elem.value) this.clearPlandoLocations(true)
             } else if (
                 (elem.hasAttribute("data-not-compatiable-romhack-builds") || elem.hasAttribute("data-compatiable-romhack-builds"))
                 && !this.always_disabled_settings.includes(elem.id)
@@ -462,12 +462,13 @@ class Randomizer {
         document.getElementById("rando_seed").value = btoa(JSON.stringify(this.rando_settings))
         if (!firstTime) this.checkShowSavePresetBtn();
     }
-    changeSettingsFromSeed() {
+    changeSettingsFromSeed(rando_settings = JSON.parse(atob(document.getElementById("rando_seed").value))) {
         try {
-            this.rando_settings = JSON.parse(atob(document.getElementById("rando_seed").value))
+            this.rando_settings = rando_settings
             for (const i in this.rando_settings) {
-                if (i == "locations") continue;
+                if (typeof this.rando_settings[i] == "object") continue;
                 const elem = document.getElementById(i)
+                console.log(i, elem)
                 switch (elem.getAttribute("type")) {
                     case "checkbox": {
                         elem.checked = this.rando_settings[i]
@@ -479,8 +480,8 @@ class Randomizer {
             }
         } catch (e) {
             console.warn("Changing settings from seed failed.", e)
-            this.changeSettingsSeed()
         }
+        this.changeSettingsSeed()
         this.checkShowSavePresetBtn()
     }
     checkShowSavePresetBtn() {
@@ -646,22 +647,29 @@ class Randomizer {
         this.loadingROM = false
     }
     savePlandoLocation() {
+        this.rando_settings.shuffle_items = true
+        this.changeSettingsFromSeed(Object.assign({}, this.rando_settings))
+        document.getElementById("shuffle_items").setAttribute("disabled", "")
         for (const elem of this.plando_config.children) {
             if (elem.id) this.rando_settings.locations[elem.id.split("_").join(" ")] = elem.value
         }
         this.changeSettingsSeed()
     }
-    clearPlandoLocations() {
+    clearPlandoLocations(silent = false) {
+        document.getElementById("shuffle_items").removeAttribute("disabled")
         this.rando_settings.locations = {}
-        this.closePlando()
-        this.rando_status_elem.textContent = SBT("Nettoyage des emplacements planifiés...", "Clearing Plandomized Locations...")
-        this.newPlandoSession()
-        const i = setInterval(() => {
-            if (!this.loadingROM) {
-                clearInterval(i)
-                alert(SBT('Les emplacements Plando ont été effacés avec succès !', 'Plando Locations were cleared successfully!'))
-            }
-        })
+        if (!silent) {
+            this.changeSettingsSeed()
+            this.closePlando()
+            this.rando_status_elem.textContent = SBT("Nettoyage des emplacements planifiés...", "Clearing Plandomized Locations...")
+            this.newPlandoSession()
+            const i = setInterval(() => {
+                if (!this.loadingROM) {
+                    clearInterval(i)
+                    alert(SBT('Les emplacements Plando ont été effacés avec succès !', 'Plando Locations were cleared successfully!'))
+                }
+            })
+        }
     }
     closePlando() {
         this.plando_modal.close()

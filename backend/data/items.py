@@ -14,11 +14,13 @@ ITEMS_DATA = {
         'subid': 0x01
     },
     "Bombs (10)": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x03
     },
     "Sword": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.progression if get_rando_settings() is not None and int(
+            get_rando_settings()["starting_sword_level"]
+        ) else ItemClassification.deprioritized,
         'id': 0x05,
         'subid': 0x00 if get_rando_settings() is None else int(get_rando_settings()["starting_sword_level"])
     },
@@ -28,12 +30,12 @@ ITEMS_DATA = {
         'subid': 0x02
     },
     "Spinning Boomerang": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x06,
         'subid': 0x04
     },
     "Lantern Of Dreams": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.deprioritized,
         'id': 0x11,
         'subid': 0x02                                                                                                 
     },
@@ -43,15 +45,15 @@ ITEMS_DATA = {
         'hidden': True                                                                                                      
     },
     "Echo Hook": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.deprioritized,
         'id': 0x0a
     },
     "Cane of Dreams": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.deprioritized,
         'id': 0x04
     },
     "Biggoron's Sword": {
-        'classification': ItemClassification.progression,
+        'classification': ItemClassification.deprioritized,
         'id': 0x0c
     },
     "Bombchus (10)": {
@@ -59,12 +61,12 @@ ITEMS_DATA = {
         'id': 0x0d,
     },
     "Dawn Bell": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x0e,
         'subid': 0x03
     },
     "Seed Shooter": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x0f
     },
     "Hourglass": {
@@ -76,43 +78,19 @@ ITEMS_DATA = {
         'id': 0x15
     },
     "Power Bracelet": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x16,
     },
     "Feather": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x17
     },
     "Roc's Cape": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x17,
         'subid': 0x03
     },
-    "Seed Satchel": {
-        'classification': ItemClassification.progression,
-        'id': 0x19,
-        'hidden': True
-    },
-    #"Ember Seeds": {
-     #   'classification': ItemClassification.progression,
-      #  'id': 0x20
-    #},
-    #"Scent Seeds": {
-     #   'classification': ItemClassification.progression,
-      #  'id': 0x21
-    #},
-    #"Pegasus Seeds": {
-     #   'classification': ItemClassification.progression,
-      #  'id': 0x22
-    #},
-    #"Gale Seeds": {
-     #   'classification': ItemClassification.progression,
-      #  'id': 0x23
-    #},
-    #"Mystery Seeds": {
-     #   'classification': ItemClassification.progression,
-      #  'id': 0x24
-    #},
+
     "Rupees (1)": {
         'classification': ItemClassification.filler,
         'id': 0x28
@@ -168,12 +146,11 @@ ITEMS_DATA = {
         'subid': 0x01
     },
     "Zora's Flippers": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
-        'id': 0x2e,
-        'subid': 0x01,
+        'classification': ItemClassification.deprioritized,
+        'id': 0x2e
     },
     "Mermaid Suit": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x4a
     },
     "Potion": {
@@ -383,22 +360,22 @@ ITEMS_DATA = {
     #     },
 
     "Sir Cork": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x41,
     },
     "Letter In A Bottle": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x41,
         'subid': 0x01
     },
     "Painting": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x41,
         'subid': 0x02
     },
 
     "Cathedral Key": {
-        'classification': ItemClassification.progression_skip_if_islands_are_opened,
+        'classification': ItemClassification.deprioritized,
         'id': 0x42
     }
 }
@@ -410,6 +387,7 @@ for i in range(8):
     ITEMS_DATA[verse] = {
         'classification': ItemClassification.progression,
         'id': 0x40,
-        'subid': i
+        'subid': i,
+        'hidden': True
     }
     VERSES.append(verse)

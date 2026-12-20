@@ -10,7 +10,7 @@ swords = ["Biggoron's Sword", "Sword", "Master Sword"]
 
 # item specific predicates ###########################################
 
-def has_small_keys(dungeon_id: int, amount: int = 1):
+def has_small_keys(dungeon_id: int, amount: int = 1): # TODO: Master Keys
     return (f"Small Key ({DUNGEON_NAMES[dungeon_id]})", amount)
 
 def has_boss_key(dungeon_id: int):
@@ -21,14 +21,6 @@ def require_item_that_spits_ember():
 
 def can_dream_in_jingle():
     return {"any": [("Sir Cork", 1), ("Lantern Of Dreams", 1)]}
-
-def has_medium_logic():
-    rando_settings = get_rando_settings()
-    return True if rando_settings is not None and (rando_settings["logic"] == "medium" or rando_settings["logic"] == "hard") else False
-
-def has_hard_logic():
-    rando_settings = get_rando_settings()
-    return True if rando_settings is not None and rando_settings["logic"] == "hard" else False
 
 def has_sword():
     return {"any": [(i, 1) for i in swords]}
@@ -91,6 +83,14 @@ def has_first_version():
 
 def get_rando_settings() -> dict[str, Any] | None:
     return json.loads(open("rando_settings.json").read()) if os.path.exists("rando_settings.json") else None
+
+def has_medium_logic():
+    rando_settings = get_rando_settings()
+    return True if rando_settings is not None and (rando_settings["logic"] == "medium" or rando_settings["logic"] == "hard") else False
+
+def has_hard_logic():
+    rando_settings = get_rando_settings()
+    return True if rando_settings is not None and rando_settings["logic"] == "hard" else False
 
 
 # Jump-related predicates ###########################################

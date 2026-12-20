@@ -32,6 +32,7 @@
 
         <header id="prerando">
             <dialog id="plandomizer">
+                <small class="hearts" style="position: absolute; right: 20px;"><a href="javascript:;" onclick="rando.closePlando()">x</a></small>
                 <h1 data-en="Plandomize Locations">Localisations Plandomize</h1>
                 <p class="hearts" data-en="This dialog window allows you to manually layout your locations according to your decision that you make.
                     Good Luck and make sure that you're not putting yourself in a softlock situation, because &lt;b&gt;absolutely no logic will be used to fix your issues during randomization!&lt;/b&gt;">
@@ -46,6 +47,7 @@
                 <button onclick="rando.closePlando()" data-en="Close Plandomizer">Fermer Plandomizer</button>
             </dialog>
             <dialog id="preset_save_dialog">
+                <small class="hearts" style="position: absolute; right: 20px;"><a href="javascript:;" onclick="document.getElementById('preset_save_dialog').close()">x</a></small>
                 <h1 data-en="Save Your Preset">Enregistrer votre préréglage</h1>
                 <h2 id="preset_save_status"></h2>
                 <form id="preset_save_config" onsubmit="rando.savePreset(this)" action="javascript:;">
@@ -60,6 +62,7 @@
                 <button onclick="document.getElementById('preset_save_dialog').close()" data-en="Close Modal" id="preset_save_closeModal_btn">Fermer la fenêtre modale</button>
             </dialog>
             <dialog id="preset_upload_instructions">
+                <small class="hearts" style="position: absolute; right: 20px;"><a href="javascript:;" onclick="document.getElementById('preset_upload_instructions').close()">x</a></small>
                 <h2>Uploading A Preset to this website</h2>
                 <ol class="hearts">
                     <li data-en="Create a fork of the Github Source Code by clicking &lt;a href=&quot;https://github.com/josephanimate2021/gulls-of-life-randomizer/fork&quot;&gt;here&lt;/a&gt; and then following the prompts to complete the fork.">
@@ -81,6 +84,7 @@
                 <button onclick="document.getElementById('preset_upload_instructions').close()" data-en="Close Modal">Fermer la fenêtre modale</button>
             </dialog>
             <dialog id="preset_manager">
+                <small class="hearts" style="position: absolute; right: 20px;"><a href="javascript:;" onclick="document.getElementById('preset_manager').close()">x</a></small>
                 <h1 data-en="Preset Manager">Gestionnaire de préréglages</h1>
                 <h2>
                     <span data-en="Loaded Preset: ">Préréglage chargé: </span>

@@ -166,7 +166,7 @@ class Randomizer():
                             data = self.location_data[loc]
                             if loc in self.locations_in_logic or loc in ignored_locations:
                                 continue
-                            if data["requirements"] == None:
+                            if data["requirements"] == None or ("randomized" in data and not data["randomized"]):
                                 self.locations_in_logic[loc] = settings["locations"][loc]
                             elif not (settings["open_all_islands"] and not self.post_check and not self.check_before_post):
                                 loic = loc
@@ -241,7 +241,7 @@ class Randomizer():
                                                 settings["locations"][loc] = self.get_filler_item(
                                                     # Prevent filler dungeon items from going outside a dungeon
                                                     data["dungeon"] if "dungeon" in data and "dungeon" in loc_info and loc_info["dungeon"] == data["dungeon"] else None
-                                                )
+                                                ) if "randomized" not in loc_info or loc_info["randomized"] else settings["locations"][loc]
 
                                         if type == "any" and not calculated_item_count:
                                             if i == len(arr1) - 1:
@@ -251,9 +251,11 @@ class Randomizer():
                                         # Attempt to find locations with junk items to replace with logical items relative to them.
                                         junk_locs = []
                                         for l in self.locations_in_logic.keys():
+                                            loc_info = self.location_data[l]
                                             if ( # Ensure that the generated item is classified as a filler.
                                                 self.locations_in_logic[l] in ITEMS_DATA
                                                 and ITEMS_DATA[self.locations_in_logic[l]]['classification'] == ItemClassification.filler
+                                                and ("randomized" not in loc_info or loc_info["randomized"])
                                             ) and l != loic: # and then ensure that there are no self locking items.
                                                 junk_locs.append(l)
                                         if len(junk_locs) > 0 and (
@@ -266,6 +268,10 @@ class Randomizer():
                                                     "dungeon" in self.location_data[loc] 
                                                     and self.location_data[loc]["dungeon"] == data["dungeon"]
                                                     and not loc.endswith(" Boss")
+                                                    and (
+                                                        "randomized" not in self.location_data[loc]
+                                                        or self.location_data[loc]["randomized"]
+                                                    )
                                                 ) and loc != loic:
                                                     arr2.append(loc)
                                             junk_locs = arr2.copy()
@@ -300,7 +306,7 @@ class Randomizer():
                                             return False
                                         if len(junk_locs) == 0: # Likely bad RNG. try shuffling again.
                                             if ITEMS_DATA[item]['classification'] == ItemClassification.progression or (
-                                                ITEMS_DATA[item]['classification'] == ItemClassification.progression_skip_if_islands_are_opened and not settings["open_all_islands"]
+                                                ITEMS_DATA[item]['classification'] == ItemClassification.deprioritized and not settings["open_all_islands"]
                                             ) or self.post_check or (value_in_index(req, 2) and req[2]): # Only trigger the failsafe on progression items.
                                                 return failsafe()
                                             ignored_locations.append(loic)
@@ -323,7 +329,7 @@ class Randomizer():
                                     elif item_count > req_ct:
                                         for i in range(req_ct, item_count):
                                             loc_info = self.location_data[item_cLocs[i]]
-                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None)
+                                            self.locations_in_logic[item_cLocs[i]] = self.get_filler_item(data["dungeon"] if "dungeon" in data else None) if "randomized" not in loc_info or loc_info["randomized"] else self.locations_in_logic[item_cLocs[i]]
                                     elif C:
                                         return append_loc()
 

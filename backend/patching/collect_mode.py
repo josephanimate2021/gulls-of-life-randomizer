@@ -139,6 +139,8 @@ class CollectMode():
                         for g in range(0x04):
                             for h in range(0x00, 0x09, 0x08):
                                 if (s + g + h) == item_bytes_subid[0]:
+                                    if g == TREASURE_GRAB_INSTANT:
+                                        g = TREASURE_GRAB_TWO_HANDS
                                     item_bytes_subid[0] = (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG)
                                     id_to_use = random.choice(new_ids)
                                     return self.modify_item_data(id_to_use, item_bytes_subid, rom, item_ids)
@@ -169,7 +171,9 @@ class CollectMode():
                                     for g in range(0x04):
                                         for h in range(0x00, 0x09, 0x08):
                                             if (s + g + h) == k:
-                                                k = a + g + h
+                                                if g == TREASURE_GRAB_INSTANT:
+                                                    g = TREASURE_GRAB_ONE_HAND
+                                                k = a + g + TREASURE_SET_ITEM_ROOM_FLAG
                                                 break
                             arr.append(k if i == 0 else int(k))
                             i += 1
@@ -183,8 +187,11 @@ class CollectMode():
                             code = code[:len(code) - 1] + "\n"
                     asm_code[f"{self.tbank}//rupeeObjects"] = code
 
-                item_ids[1] = (item_ids[1] * (spawn_modes_in_order.index(spawn_mode) + 1)) if spawn_mode in spawn_modes_in_order else item_ids[1]
-                return item_ids
+                self.existing_item_collect_subids[location_name] = (
+                    ((spawn_modes_in_order.index(spawn_mode) * 0x09) + item_ids[1]) 
+                    if spawn_mode in spawn_modes_in_order else item_ids[1]
+                )
+                return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
             addr_end = self.parsed_sym.find_addr_end(self.tbank, offset, 0)
             subid = 0
@@ -201,8 +208,11 @@ class CollectMode():
                                     (item_ids[0] == 0x06 and subid == 3) # Magic Bommerang
                                     or (item_ids[0] == 0x16 and subid == 2) # Power Glove
                                 ):
+                                    if g == TREASURE_GRAB_INSTANT:
+                                        g = TREASURE_GRAB_TWO_HANDS
+                                    sp = s + g + TREASURE_SET_ITEM_ROOM_FLAG
                                     if h == 0x00:
-                                        rom.write_byte(addr.address_in_rom(), (s + g + TREASURE_SET_ITEM_ROOM_FLAG))
+                                        rom.write_byte(addr.address_in_rom(), sp)
                                     if item_name not in [
                                         "Small Key",
                                         "Master Key",
@@ -210,6 +220,7 @@ class CollectMode():
                                         "Dungeon Map",
                                         "Compass"
                                     ]:
+                                        rom.write_byte(addr.address_in_rom(), sp)
                                         rom.write_bytes(addr.address_in_rom() + 1, item_bytes_subid[1:]) # Change item parameters.
                                     self.existing_item_collect_subids[location_name] = subid
                                     return [item_ids[0], self.existing_item_collect_subids[location_name]]
@@ -268,6 +279,8 @@ class CollectMode():
             for g in range(0x04):
                 for h in range(0x00, 0x09, 0x08):
                     if (s + g + h) == item_byte:
+                        if g == TREASURE_GRAB_INSTANT:
+                            g = TREASURE_GRAB_TWO_HANDS
                         rom.write_byte(addr.address_in_rom(), (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG))
                         return self.existing_item_collect_subids[location_name]
 
