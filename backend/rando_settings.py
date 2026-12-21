@@ -51,7 +51,7 @@ SETTINGS = {
         },
         "dream_timer": {
             "default": 7,
-            "min": 3,
+            "min": 6,
             "not_compatiable_romhack_builds": ["0.2", "0.1"],
             "max": 1092, # Crazy number for a time, but unless you really take a long time exploring a dream, don't use this.
             "description": ["Une fois configuré, ce paramètre modifiera la durée pendant laquelle vous pourrez rêver dans le jeu. Ce compte à rebours est calculé en ajoutant 60 images un nombre défini de fois, tel que configuré ici. Par défaut, cette valeur est fixée à 7 pour une expérience normale. N'hésitez pas à la modifier à votre guise.", "When configured, this will change how long you can dream for in the game. This timer is calculated by adding 60 frames a set number of times configured here. By default, this will stay at 7 for the normal experience. Feel free to change it as long as you like."],

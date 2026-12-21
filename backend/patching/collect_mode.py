@@ -96,6 +96,7 @@ class CollectMode():
 
     def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
         item_name = self.patch_data["locations"][location_name]
+        grab_mode = ITEMS_DATA[copy(item_name)]['grab_mode']
         item_ids = get_item_id_and_subid(item_name)
         if item_ids[0] == 0x40: # TODO: Essence shuffle
             return item_ids
@@ -128,7 +129,7 @@ class CollectMode():
             if item_ids[0] in item_id_limits:
                 addr += find_address_for_param_helper(item_ids[1], 0)
                 self.existing_item_collect_subids[location_name] = item_ids[1]
-                self.write_spawn_mode(item_bytes_subid[0], addr, spawn_mode, rom, location_name)
+                self.write_spawn_mode(item_bytes_subid[0], addr + find_address_for_param_helper(item_ids[1], 0), spawn_mode, grab_mode, rom, location_name)
                 return item_ids
 
             if item_ids[0] in [0x41] and get_rando_settings()["romhack_version"] == "dev": # We need to change some item ids of all trade items in order to not cause conflict with them.
@@ -140,13 +141,13 @@ class CollectMode():
                             for h in range(0x00, 0x09, 0x08):
                                 if (s + g + h) == item_bytes_subid[0]:
                                     if g == TREASURE_GRAB_INSTANT:
-                                        g = TREASURE_GRAB_TWO_HANDS
+                                        g = grab_mode
                                     item_bytes_subid[0] = (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG)
                                     id_to_use = random.choice(new_ids)
                                     return self.modify_item_data(id_to_use, item_bytes_subid, rom, item_ids)
 
             if item_ids[0] == 0x28:
-                spawn_modes_in_order = [TREASURE_SPAWN_CHEST, TREASURE_SPAWN_INSTANT]
+                spawn_modes_in_order = [TREASURE_SPAWN_INSTANT, TREASURE_SPAWN_CHEST] # Instant goes first because of archipelago.
                 if not self.rupee_collect_modes:
                     self.rupee_collect_modes = {}
                     all_rupee_bytes = rom.read_bytes(addr.address_in_rom(), find_address_for_param_helper(9, 0))
@@ -171,8 +172,8 @@ class CollectMode():
                                     for g in range(0x04):
                                         for h in range(0x00, 0x09, 0x08):
                                             if (s + g + h) == k:
-                                                if g == TREASURE_GRAB_INSTANT:
-                                                    g = TREASURE_GRAB_ONE_HAND
+                                                if g == TREASURE_GRAB_INSTANT and a != TREASURE_SPAWN_CHEST:
+                                                    g = grab_mode
                                                 k = a + g + TREASURE_SET_ITEM_ROOM_FLAG
                                                 break
                             arr.append(k if i == 0 else int(k))
@@ -208,11 +209,6 @@ class CollectMode():
                                     (item_ids[0] == 0x06 and subid == 3) # Magic Bommerang
                                     or (item_ids[0] == 0x16 and subid == 2) # Power Glove
                                 ):
-                                    if g == TREASURE_GRAB_INSTANT:
-                                        g = TREASURE_GRAB_TWO_HANDS
-                                    sp = s + g + TREASURE_SET_ITEM_ROOM_FLAG
-                                    if h == 0x00:
-                                        rom.write_byte(addr.address_in_rom(), sp)
                                     if item_name not in [
                                         "Small Key",
                                         "Master Key",
@@ -220,7 +216,6 @@ class CollectMode():
                                         "Dungeon Map",
                                         "Compass"
                                     ]:
-                                        rom.write_byte(addr.address_in_rom(), sp)
                                         rom.write_bytes(addr.address_in_rom() + 1, item_bytes_subid[1:]) # Change item parameters.
                                     self.existing_item_collect_subids[location_name] = subid
                                     return [item_ids[0], self.existing_item_collect_subids[location_name]]
@@ -239,7 +234,7 @@ class CollectMode():
                     return loop()
                 loop()
                 self.existing_item_collect_subids[location_name] = self.collect_mode[0]
-                return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, rom, location_name)]
+                return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, grab_mode, rom, location_name)]
             except:
                 # Nothing was found (TODO: Implement this a better way)
                 addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
@@ -272,15 +267,15 @@ class CollectMode():
 
         else:
             self.existing_item_collect_subids[location_name] = 0x00
-            return [item_ids[0], self.write_spawn_mode(item_bytes[0], item_addr, spawn_mode, rom, location_name)]
+            return [item_ids[0], self.write_spawn_mode(item_bytes[0], item_addr, spawn_mode, grab_mode, rom, location_name)]
 
-    def write_spawn_mode(self, item_byte: int, addr: GameboyAddress, spawn_mode: int, rom: RomData, location_name: str):
+    def write_spawn_mode(self, item_byte: int, addr: GameboyAddress, spawn_mode: int, grab_mode: int, rom: RomData, location_name: str):
         for s in range(0x00, 0x70, 0x10):
             for g in range(0x04):
                 for h in range(0x00, 0x09, 0x08):
                     if (s + g + h) == item_byte:
-                        if g == TREASURE_GRAB_INSTANT:
-                            g = TREASURE_GRAB_TWO_HANDS
+                        if g == TREASURE_GRAB_INSTANT and spawn_mode != TREASURE_SPAWN_CHEST:
+                            g = grab_mode
                         rom.write_byte(addr.address_in_rom(), (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG))
                         return self.existing_item_collect_subids[location_name]
 

@@ -201,7 +201,11 @@ locations_data = {
     "Dark Lighthouse: Chest Near Armos And Block": {
         "vanila_item": "Rupees (100)",
         "not_compatiable_versions": ["0.3.1", "0.3", "0.2", "0.1", "prototype"],
-        "requirements": None,
+        "requirements": {
+            "all": [
+                has_small_keys(1, 2), # Prevent softlock when open_all_islands is on.
+            ]
+        },
         "room": 0x041A,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 1
@@ -239,7 +243,11 @@ locations_data = {
     },
     "Dark Lighthouse: Verse": {
         "vanila_item": "Verse #1",
-        "requirements": None,
+        "requirements": {
+            "all": [
+                has_boss_key(1) # Same thing here.
+            ]
+        },
         "shortName": "d1Verse",
         "room": 0x411,
         "not_compatiable_versions": ["prototype"],
@@ -1105,7 +1113,8 @@ locations_data = {
         "vanila_item": get_item_names_from_dungeon(7)[1],
         "requirements": {
             "all": [
-                has_small_keys(7)
+                has_small_keys(7),
+                ("Dawn Bell", 1)
             ]
         },
         "room": 0x461,
@@ -1141,7 +1150,6 @@ locations_data = {
         "vanila_item": get_item_names_from_dungeon(7)[4],
         "requirements": {
             "all": [
-                ("Dawn Bell", 1),
                 has_boss_key(7)
             ]
         },
@@ -1168,6 +1176,7 @@ locations_data = {
             ]
         },
         "room": 0x1c1,
+        "bit_mask": 0x04,
         "shortName": "singerGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": ["dev"],
@@ -1177,8 +1186,13 @@ locations_data = {
         "vanila_item": "Hourglass",
         "requirements": require_item_that_spits_ember() | {
             "all": [
-                # TODO: Required verses to enter sleepless tower.
-                (VERSES[i], 1) for i in range(len(VERSES)) if i < 7
+                {
+                    "all": [
+                        # TODO: Required verses to enter sleepless tower.
+                        (VERSES[i], 1) for i in range(len(VERSES)) if i < 7
+                    ],
+                },
+                ("Lantern Of Dreams", 1)
             ]
         },
         "room": 0x5c1,

@@ -166,7 +166,7 @@ class Randomizer():
                             data = self.location_data[loc]
                             if loc in self.locations_in_logic or loc in ignored_locations:
                                 continue
-                            if data["requirements"] == None or ("randomized" in data and not data["randomized"]):
+                            if data["requirements"] == None:
                                 self.locations_in_logic[loc] = settings["locations"][loc]
                             elif not (settings["open_all_islands"] and not self.post_check and not self.check_before_post):
                                 loic = loc
@@ -241,7 +241,7 @@ class Randomizer():
                                                 settings["locations"][loc] = self.get_filler_item(
                                                     # Prevent filler dungeon items from going outside a dungeon
                                                     data["dungeon"] if "dungeon" in data and "dungeon" in loc_info and loc_info["dungeon"] == data["dungeon"] else None
-                                                ) if "randomized" not in loc_info or loc_info["randomized"] else settings["locations"][loc]
+                                                ) if ("randomized" not in loc_info or loc_info["randomized"]) else settings["locations"][loc]
 
                                         if type == "any" and not calculated_item_count:
                                             if i == len(arr1) - 1:
@@ -268,17 +268,14 @@ class Randomizer():
                                                     "dungeon" in self.location_data[loc] 
                                                     and self.location_data[loc]["dungeon"] == data["dungeon"]
                                                     and not loc.endswith(" Boss")
-                                                    and (
-                                                        "randomized" not in self.location_data[loc]
-                                                        or self.location_data[loc]["randomized"]
-                                                    )
                                                 ) and loc != loic:
                                                     arr2.append(loc)
                                             junk_locs = arr2.copy()
                                         if len(junk_locs) == 0: # If nothing is found, use what we gathered so far.
                                             arr2 = []
                                             for a in self.temp_locations.keys():
-                                                if "randomized" not in self.location_data[a] or self.location_data[a]["randomized"]:
+                                                loc_info = self.location_data[a]
+                                                if "randomized" not in loc_info or loc_info["randomized"]:
                                                     arr2.append(a)
                                             junk_locs = arr2.copy()
                                         if len(junk_locs) == 0 and not (((
@@ -324,7 +321,7 @@ class Randomizer():
                                                 rtoei()
                                             except:
                                                 return failsafe()
-                                            self.locations_in_logic[rando_loc["67"]] = item
+                                            self.locations_in_logic[rando_loc["67"]] = item if ("randomized" not in rando_loc["info"] or rando_loc["info"]["randomized"]) else settings["locations"][rando_loc["67"]]
                                         self.temp_locations = {}
                                     elif item_count > req_ct:
                                         for i in range(req_ct, item_count):
@@ -429,7 +426,7 @@ class Randomizer():
             if settings_copy["shuffle_items"]:
                 tokayArr.append(["balladeNpc01Script", 0x4000])
                 if patch_data["romhack_version"] == "dev":
-                    tokayArr.append("hasBottle")
+                    tokayArr.extend(["hasBottle", ["gaspard@idle", "gaspard@gift"]])
 
         endbanks2append = {}
         for a in range(len(tokayArr)):
@@ -454,7 +451,7 @@ class Randomizer():
             for a in [
                 ["arrivalTalk", "windCatchUp"], ["praise", "kissCheck"], 
                 ["dreamComment", "checkSunAndMoon"],
-                ["windCatchUp", "raft"]
+                ["windCatchUp", "raft"], ["photosHint", "marineTalk"]
             ]:
                 arrivalTalkAddr = parsed_sym.find("label", a[0])[0]
                 arrivalTalkAddrEnd = parsed_sym.find("label", a[1])[0]

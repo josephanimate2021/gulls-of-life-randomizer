@@ -347,17 +347,55 @@ def fill_older_rupee_minigame_loc(parsed_sym: sym, asm_code: dict):
     asm_code[f"{bank}/{simple_hex(int(offset, 16) - len(fake_assembler.blocks[0].byte_array), 4)}/"] = "ld bc,locations.rupeeMinigame"
 
 def fill_singer_loc(parsed_sym: sym, asm_code: dict):
-    # Fix a bug where link warps to the wrong room after waking up the singer.
-    apply_asm_code(parsed_sym, asm_code, "singer@flags", "call getThisRoomFlags")
+    # Make the lady give link a normal treasure + fix some weird bugs with warping and room 129 changing to the singer's house.
+    apply_asm_code(parsed_sym, asm_code, "singer@idle", (
+        "call getThisRoomFlags\n"
+        "bit 2,a\n"
+        "jr z,@asleep\n"
+        "call interactionAnimateAsNpc\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "call getThisRoomFlags\n"
+        "bit 1,a\n"
+        "ld bc,$5ac9\n"
+        "ld a,$02\n"
+        "jp nz,npcSay\n"
+        "ld bc,$5ac8\n"
+        "ld a,$03\n"
+        "jp npcSay\n"
 
-    # Make the lady give link a normal treasure.
-    apply_asm_code(parsed_sym, asm_code, "singer@gift", (
+    "@asleep:\n"
+        "ld a,(wLinkPlayingInstrument)\n"
+        "or a\n"
+        "jr z,@singerTalk\n"
+        "ld bc,$2828\n"
+        "call objectCheckLinkWithinDistance\n"
+        "jr nc,@singerTalk\n"
+        "call getThisRoomFlags\n"
+        "set 2,(hl)\n"
+        "ld a,SND_SOLVEPUZZLE\n"
+        "jp playSound\n"
+    "@singerTalk:\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "ld bc,$5ac7\n"
+        "ld a,$02\n"
+        "jp npcSay\n"
+
+    "@gift:\n"
         "ld a,(wTextIsActive)\n"
         "or a\n"
         "ret nz\n"
-        "call singer@flags\n"
+        "call getThisRoomFlags\n"
         "set 1,(hl)\n"
-        "ld bc,locations.singerGift"
+        "ld bc,locations.singerGift\n"
+        "call giveTreasureAtLink\n"
+        "xor a\n"
+        "ld (wDisabledObjects),a\n"
+        "ld e,$44\n"
+        "inc a\n"
+        "ld (de),a\n"
+        "ret"
     ))
 
 def fill_watchman_loc(parsed_sym: sym, asm_code: dict):
@@ -1111,7 +1149,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
                 arr = ["arrivalTalk", "windCatchUp"]
                 if patch_data["romhack_version"] in ["dev"]:
-                    arr.extend(["praise", "dreamComment"])
+                    arr.extend(["praise", "dreamComment", "photosHint"])
                 for s in arr: # Same thing with the praise block
                     apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 
@@ -1160,17 +1198,17 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     # D3-D7
 
                     # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
-                    snds = ["SND_TELEPORT", "SND_SOLVEPUZZLE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
+                    snds = ["SND_NONE", "SND_NONE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
 
                     # Loop until all of the code is inserted into the appropriate places.
-                    for i in range(3, 7):
+                    for i in range(3, 8):
                         offsetAsInt += 6
                         asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
                         asm_code[f"{bank}//setEndFlagsD{i}"] = (
                             (
                                 f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
                                 f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
-                            ) if not settings_copy["open_all_islands"] else ""
+                            ) if not settings_copy["open_all_islands"] and (i < 7) else "" # TODO: Verse requirements for sleepless tower entry.
                         ) + f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
