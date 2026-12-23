@@ -448,17 +448,18 @@ class Randomizer():
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
         ):
             eobs = {}
-            for a in [
+            for a in [[3, [
                 ["arrivalTalk", "windCatchUp"], ["praise", "kissCheck"], 
                 ["dreamComment", "checkSunAndMoon"],
-                ["windCatchUp", "raft"], ["photosHint", "marineTalk"]
-            ]:
-                arrivalTalkAddr = parsed_sym.find("label", a[0])[0]
-                arrivalTalkAddrEnd = parsed_sym.find("label", a[1])[0]
-                if not isinstance(bank_caves[arrivalTalkAddr.bank], list):
-                    eobs[arrivalTalkAddr.bank] = copy(bank_caves[arrivalTalkAddr.bank])
-                    bank_caves[arrivalTalkAddr.bank] = []
-                bank_caves[arrivalTalkAddr.bank].append([arrivalTalkAddr.offset + 3, arrivalTalkAddrEnd.offset])
+                ["windCatchUp", "raft"]
+            ]], [1, [["photosHint", "marineTalk"]]]]:
+                for b in a[1]:
+                    arrivalTalkAddr = parsed_sym.find("label", b[0])[0]
+                    arrivalTalkAddrEnd = parsed_sym.find("label", b[1])[0]
+                    if not isinstance(bank_caves[arrivalTalkAddr.bank], list):
+                        eobs[arrivalTalkAddr.bank] = copy(bank_caves[arrivalTalkAddr.bank])
+                        bank_caves[arrivalTalkAddr.bank] = []
+                    bank_caves[arrivalTalkAddr.bank].append([arrivalTalkAddr.offset + a[0], arrivalTalkAddrEnd.offset])
             for i, b in eobs.items():
                 bank_caves[i].append(b)
         for i, b in endbanks2append.items():

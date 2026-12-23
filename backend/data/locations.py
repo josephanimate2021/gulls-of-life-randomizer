@@ -1,6 +1,5 @@
-from .constants import *
+from .items import *
 from .logic.logic_predicates import *
-from .items import VERSES
 
 # Setup in gameplay order.
 locations_data = {

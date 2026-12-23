@@ -453,7 +453,6 @@ ITEMS_DATA = {
 }
 
 VERSES = []
-
 for i in range(8):
     verse = f"Verse #{i + 1}"
     ITEMS_DATA[verse] = {
@@ -464,3 +463,33 @@ for i in range(8):
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     }
     VERSES.append(verse)
+
+DUNGEON_ITEM_NAMES = []
+DUNGEON_PROTO_ITEM_NAMES = []
+for gh in [(DUNGEON_ITEM_NAMES, DUNGEON_NAMES), (DUNGEON_PROTO_ITEM_NAMES, DUNGEON_PROTO_NAMES)]:
+    d_itemNames, d_names = gh
+    for d in d_names:
+        if d == "":
+            continue
+        arr = []
+        for a in [
+            f"Dungeon Map ({d})",
+            f"Compass ({d})",
+            f"Small Key ({d})",
+            f"Master Key ({d})",
+            f"Boss Key ({d})"
+        ]:
+            if a in ITEMS_DATA:
+                arr.append(a)
+        d_itemNames.extend(arr)
+
+def get_item_names_from_dungeon(d: int | None, proto: bool = False) -> list[str]:
+    if d is None:
+        return []
+    dname = ALL_DUNGEONS[d][1 if proto else 0]
+    d_itemnames = DUNGEON_ITEM_NAMES if not proto else DUNGEON_PROTO_ITEM_NAMES
+    arr = []
+    for k in d_itemnames:
+        if k.endswith(f"({dname})"):
+            arr.append(k)
+    return arr

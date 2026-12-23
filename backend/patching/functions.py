@@ -1149,7 +1149,10 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
                 arr = ["arrivalTalk", "windCatchUp"]
                 if patch_data["romhack_version"] in ["dev"]:
-                    arr.extend(["praise", "dreamComment", "photosHint"])
+                    # Remove prompt for the photos hint.
+                    apply_asm_code(parsed_sym, asm_code, "photosHint", "ret")
+                    # Apply more functions for interaction deletion.
+                    arr.extend(["praise", "dreamComment"])
                 for s in arr: # Same thing with the praise block
                     apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 
@@ -1208,7 +1211,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                             (
                                 f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
                                 f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
-                            ) if not settings_copy["open_all_islands"] and (i < 7) else "" # TODO: Verse requirements for sleepless tower entry.
+                            ) if not settings_copy["open_all_islands"] or i == 7 else "" # TODO: Verse requirements for sleepless tower entry.
                         ) + f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
