@@ -1,6 +1,6 @@
+from .constants import *
 from .items_classification import ItemClassification
 from .logic.logic_predicates import get_rando_settings
-from .constants import *
 
 ITEMS_DATA = {
     #   "No Item": {
@@ -84,7 +84,7 @@ ITEMS_DATA = {
         'grab_mode': TREASURE_GRAB_ONE_HAND
     },
     "Hourglass": {
-        'classification': ItemClassification.progression, # Not sure if this will become useful someday.
+        'classification': ItemClassification.progression, # Commit 695128f implemented a requirement for the hourglass to open a set of stairs when obtained. So we need to keep this as progression.
         'id': 0x14,
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     },

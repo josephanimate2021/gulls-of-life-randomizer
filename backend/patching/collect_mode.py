@@ -1,11 +1,12 @@
+from ..data.constants import *
+from ..data.items import *
 from .sym import sym
 from ..ap.patching.z80asm.Assembler import GameboyAddress
 from ..ap.patching.RomData import RomData
 from ..ap.patching.Util import simple_hex
 from .defines import DEFINES
 from ..data.locations import locations_data
-from ..data.logic.logic_predicates import get_rando_settings
-from ..data.constants import *
+from ..data.logic.logic_predicates import *
 from .helpers import *
 
 import random
@@ -114,25 +115,9 @@ class CollectMode():
         if item_bytes[0] == 0x80: # 0x80 is a pointer that goes to an address.
             offset = simple_hex(item_bytes[2]) + simple_hex(item_bytes[1])
             addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
-            item_id_limits = [
-                0x05, # Swords have different levels, so we must keep the same subid.
-                0x0a, # And echo hook
-                0x17, # Roc's Cape as well.
-                0x01, # And shield
-                0x16, # Power bracelet to prevent getting another level (unneeded in this game)
-            ]
-            if get_rando_settings()["romhack_version"] == "1.0_2":
-                item_id_limits.append(0x41)
-
             item_bytes_subid = rom.read_bytes(addr.address_in_rom() + find_address_for_param_helper(item_ids[1], 0), 4)
 
-            if item_ids[0] in item_id_limits:
-                addr += find_address_for_param_helper(item_ids[1], 0)
-                self.existing_item_collect_subids[location_name] = item_ids[1]
-                self.write_spawn_mode(item_bytes_subid[0], addr + find_address_for_param_helper(item_ids[1], 0), spawn_mode, grab_mode, rom, location_name)
-                return item_ids
-
-            if item_ids[0] in [0x41] and get_rando_settings()["romhack_version"] == "dev": # We need to change some item ids of all trade items in order to not cause conflict with them.
+            if item_ids[0] in [0x41] and has_dev_build(): # We need to change some item ids of all trade items in order to not cause conflict with them.
                 new_ids = self.find_empty_itemids("subscreen1")
                 print([hex(i) for i in new_ids], item_name)
                 if len(new_ids) > 0:
@@ -194,6 +179,11 @@ class CollectMode():
                 )
                 return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
+            if self.itemsCount[item_name] == 1:
+                self.existing_item_collect_subids[location_name] = item_ids[1]
+                self.write_spawn_mode(item_bytes_subid[0], addr + find_address_for_param_helper(item_ids[1], 0), spawn_mode, grab_mode, rom, location_name)
+                return item_ids
+            
             addr_end = self.parsed_sym.find_addr_end(self.tbank, offset, 0)
             subid = 0
 

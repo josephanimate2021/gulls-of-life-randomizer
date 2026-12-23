@@ -15,6 +15,10 @@ TREASURE_SET_ITEM_ROOM_FLAG = 0x08
 
 ROM_HASH = "c4639cc61c049e5a085526bb6cac03bb"
 
+DEV_VERSIONS = ["dev_a94368d", "dev"]
+MOREDUNGEONS_VERSIONS = ["1.0_2"]
+MOREDUNGEONS_VERSIONS.extend(DEV_VERSIONS.copy())
+
 ALL_DUNGEONS = [
     ["", "Maku Path"],
     ["Dark Lighthouse", "Spirit's Grave"],
@@ -53,42 +57,42 @@ ISLANDS = {
         "y_pos": 0x40
     },
     "Jingle Hamlet": {
-        "compatiable_with": ["1.0_2", "dev"],
+        "compatiable_with": MOREDUNGEONS_VERSIONS,
         "room": 0x11,
         "group": 1,
         "x_pos": 0x20,
         "y_pos": 0x40
     },
     "Lagoon of Vows": {
-        "compatiable_with": ["dev"],
+        "compatiable_with": DEV_VERSIONS,
         "room": 0x07,
         "group": 1,
         "x_pos": 0x20,
         "y_pos": 0x40
     },
     "Ember Peak": {
-        "compatiable_with": ["dev"],
+        "compatiable_with": DEV_VERSIONS,
         "room": 0x28,
         "group": 1,
         "x_pos": 0x20,
         "y_pos": 0x40
     },
     "Isle of Echoes": {
-        "compatiable_with": ["dev"],
+        "compatiable_with": DEV_VERSIONS,
         "room": 0x52,
         "group": 1,
         "x_pos": 0x20,
         "y_pos": 0x40
     },
     "Nest of Winds": {
-        "compatiable_with": ["dev"],
+        "compatiable_with": DEV_VERSIONS,
         "room": 0x48,
         "group": 1,
         "x_pos": 0x20,
         "y_pos": 0x40
     },
     "Isle of the Great Sleep": {
-        "compatiable_with": ["dev"],
+        "compatiable_with": DEV_VERSIONS,
         "room": 0xb1,
         "group": 1,
         "x_pos": 0x20,

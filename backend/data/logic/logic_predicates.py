@@ -1,8 +1,7 @@
-from ..constants import DUNGEON_NAMES
+from ..constants import *
 
 import os
 import json
-import random
 from typing import Any
 
 swords = ["Biggoron's Sword", "Sword", "Master Sword"]
@@ -76,6 +75,10 @@ def require_generic_boss_and_miniboss_kill(can_use_bombs: bool = False):
 
 
 # Option related predicates ###########################################
+
+def has_dev_build():
+    rando_settings = get_rando_settings()
+    return rando_settings["romhack_version"] in DEV_VERSIONS if rando_settings is not None else False
 
 def has_first_version():
     rando_settings = get_rando_settings()

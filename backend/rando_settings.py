@@ -1,6 +1,7 @@
 import json
 
-from .data.constants import ISLANDS
+from .data.constants import *
+from .patching.helpers import *
 starting_island_options = {i: i for i in ISLANDS.keys()}
 starting_island_options["random"] = ["Au hasard", "Random"]
 
@@ -22,32 +23,12 @@ SETTINGS = {
                     "0.1": "v0.1 (All text is in french)"
                 },
                 4: {
-                    "dev": ["Version de développement", "Dev Build"],
+                    "dev_a94368d": ["Version de développement (commit a94368d)", "Dev Build (Commit a94368d)"],
+                    "dev": ["Version de développement (dernière modification)", "Dev Build (Latest Commit)"],
                     "prototype": ["Version prototype", "Prototype Build"]
                 }
             },
             "fr": "Version Romhack"
-        },
-        "show_ballade_cutscenes": {
-            "default": False,
-            "description": ["Lorsque cette fonctionnalité est activée, vous découvrirez des cinématiques mettant en scène Marin la mouette et d'autres personnages au sein de l'objet d'interaction « Ballade ». Par défaut, cette fonctionnalité est désactivée, car son implémentation dans un contexte aléatoire n'a pas de sens. N'activez cette fonctionnalité que si c'est la première fois que vous jouez à « Gulls of Life ».", "When enabled, you will be greeted with cutscenes from marin the seagull and others within the ballade interaction object. By default, this feature is disabled because it dosen't make sense to have that implemented in rando context. Only enable this feature if this is your first time playing gulls of life."],
-            "fr": "Afficher les cinématiques de Ballade"
-        },
-        "test_mode": {
-            "default": False,
-            "compatiable_romhack_builds": ["1.0_2", "dev"],
-            "description": ["Lorsque cette option est activée, vous apparaissez dans une pièce où s'affiche d'abord la fenêtre de sélection de la langue (comme si vous débarquiez sur la plage avec les cinématiques activées), puis s'affichent ensuite plusieurs options de débogage. Vous pouvez utiliser ces options pour accéder à certains endroits du jeu et tester chacun de ces segments avec les objets qui vous sont normalement fournis. Notez toutefois que cette option ne sera pas autorisée lors des courses « randomizer », car cela est considéré comme de la triche, et la triche n'est généralement pas autorisée lors de ces courses, sauf exception.", "When enabled, you will spawn in a room where you are then greeted with the language chooser textbox (same thing as if you would land on the beach with cutscenes turned on) and then be greeted with a bunch of debug options afterward. You can use those options to go into certain places of the game and test out each of those segments in the game with the items you are normally given. Do note that this option will not be allowed during randomizer races as that's considered cheating your way through, and cheating typically isn't allowed during randomizer races unless there's an exception."],
-            "fr": "Mode test"
-        },
-        "vanilaize_rom": {
-            "default": False,
-            "description": ["Lorsque cette option est activée, toutes les corrections de bugs identifiées pour la version romhack seront supprimées, y compris le « warp to start » ! Assurez-vous d'être certain de votre choix avant de sélectionner cette option, car vous risquez davantage de vous retrouver bloqué définitivement dans le jeu si vous choisissez ce paramètre.", "When enabled, any bugfixes found for the romhack version will be removed, including warp to start! please be certain before selecting this option as you'll have more chance of being softlocked into the game entirely if you select this setting."],
-            "fr": "ROM Vanilaize"
-        },
-        "remove_cinematic_intro_sequence": {
-            "default": False,
-            "description": ["Lorsque cette option est activée, la séquence cinématique d'introduction sera supprimée de l'écran de titre. Une fois supprimée, seul l'écran de démarrage s'affichera.", "When enabled, the intro cinematic sequence will be removed from the titlescreen. When removed, only the start screen will be displayed."],
-            "fr": "Supprimer la séquence d'introduction cinématique"
         },
         "dream_timer": {
             "default": 7,
@@ -56,55 +37,35 @@ SETTINGS = {
             "max": 1092, # Crazy number for a time, but unless you really take a long time exploring a dream, don't use this.
             "description": ["Une fois configuré, ce paramètre modifiera la durée pendant laquelle vous pourrez rêver dans le jeu. Ce compte à rebours est calculé en ajoutant 60 images un nombre défini de fois, tel que configuré ici. Par défaut, cette valeur est fixée à 7 pour une expérience normale. N'hésitez pas à la modifier à votre guise.", "When configured, this will change how long you can dream for in the game. This timer is calculated by adding 60 frames a set number of times configured here. By default, this will stay at 7 for the normal experience. Feel free to change it as long as you like."],
         },
+        "test_mode": {
+            "default": False,
+            "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,
+            "description": ["Lorsque cette option est activée, vous apparaissez dans une pièce où s'affiche d'abord la fenêtre de sélection de la langue (comme si vous débarquiez sur la plage avec les cinématiques activées), puis s'affichent ensuite plusieurs options de débogage. Vous pouvez utiliser ces options pour accéder à certains endroits du jeu et tester chacun de ces segments avec les objets qui vous sont normalement fournis. Notez toutefois que cette option ne sera pas autorisée lors des courses « randomizer », car cela est considéré comme de la triche, et la triche n'est généralement pas autorisée lors de ces courses, sauf exception.", "When enabled, you will spawn in a room where you are then greeted with the language chooser textbox (same thing as if you would land on the beach with cutscenes turned on) and then be greeted with a bunch of debug options afterward. You can use those options to go into certain places of the game and test out each of those segments in the game with the items you are normally given. Do note that this option will not be allowed during randomizer races as that's considered cheating your way through, and cheating typically isn't allowed during randomizer races unless there's an exception."],
+            "fr": "Mode test"
+        },
+        "vanilaize_rom": {
+            "default": False,
+            "description": ["Lorsque cette option est activée, toutes les corrections de bugs identifiées pour la version romhack seront supprimées, y compris le « warp to start » ! Assurez-vous d'être certain de votre choix avant de sélectionner cette option, car vous risquez davantage de vous retrouver bloqué définitivement dans le jeu si vous choisissez ce paramètre.", "When enabled, any bugfixes found for the romhack version will be removed, including warp to start! please be certain before selecting this option as you'll have more chance of being softlocked into the game entirely if you select this setting."],
+            "fr": "ROM Vanilaize"
+        },
         "disable_dream_timer": {
             "default": False,
             "not_compatiable_romhack_builds": ["0.2", "0.1"],
             "fr": "Désactiver Dream Timer",
             "description": ["Lorsque cette option est activée, deux octets seront mis à 0, ce qui empêchera l'affichage du chronomètre sur le HUD et rendra ainsi ce dernier totalement inactif pendant le rêve. Si vous souhaitez explorer le rêve sans que le jeu ne subisse de ralentissements, utilisez plutôt cette fonctionnalité.", "When enabled, 2 bytes will be set to 0 which will prevent the timer from being shown on the HUD, thus causing the timer to not have any effect at all during the dream. If you want to explore the dream while not lagging out the game, use this feature instead."]
-        }
+        },
+        "remove_cinematic_intro_sequence": {
+            "default": False,
+            "description": ["Lorsque cette option est activée, la séquence cinématique d'introduction sera supprimée de l'écran de titre. Une fois supprimée, seul l'écran de démarrage s'affichera.", "When enabled, the intro cinematic sequence will be removed from the titlescreen. When removed, only the start screen will be displayed."],
+            "fr": "Supprimer la séquence d'introduction cinématique"
+        },
+        "show_ballade_cutscenes": {
+            "default": False,
+            "description": ["Lorsque cette fonctionnalité est activée, vous découvrirez des cinématiques mettant en scène Marin la mouette et d'autres personnages au sein de l'objet d'interaction « Ballade ». Par défaut, cette fonctionnalité est désactivée, car son implémentation dans un contexte aléatoire n'a pas de sens. N'activez cette fonctionnalité que si c'est la première fois que vous jouez à « Gulls of Life ».", "When enabled, you will be greeted with cutscenes from marin the seagull and others within the ballade interaction object. By default, this feature is disabled because it dosen't make sense to have that implemented in rando context. Only enable this feature if this is your first time playing gulls of life."],
+            "fr": "Afficher les cinématiques de Ballade"
+        },
     },
     0: {
-        "shuffle_dungeons": {
-            "default": False,
-            "disabled": True,
-            "compatiable_romhack_builds": ["1.0.2", "dev"],
-            "description": ["Modifie les portails d'une entrée de donjon pour qu'ils mènent à un autre donjon. Par exemple, l'extérieur du donjon d1 peut mener à l'intérieur du donjon d2, etc.", "Changes the warps of a dungeon entrance to lead to another dungeon. For example, outside d1 can lead to inside d2, or etc."],
-            "fr": "Mélanger les donjons"
-        },
-        "shuffle_items": {
-            "default": True,
-            "description": ["Lorsque cette option est activée, tous les objets du jeu seront mélangés.", "When enabled, all ingame items will be shuffled around."],
-            "fr": "Mélanger les objets"
-        },
-        "shuffle_minigames_that_use_RNG": {
-            "default": False,
-            "compatiable_romhack_builds": ["1.0_1.1", "1.0.2", "dev"],
-            "description": ["Lorsque cette option est activée, tous les mini-jeux dont l'achèvement dépend d'un générateur aléatoire (RNG) devront être validés au cours de votre partie pour pouvoir progresser dans le jeu. Par défaut, cette option est désactivée afin d'éviter que vous ne restiez bloqué au cours de votre partie.", "When enabled, all minigames that rely on RNG to be completed will be required to be checked off during your run in order to get somewhere in the game. By default, this option is disabled to help prevent you from getting stuck in your run."],
-            "fr": "Mini-jeux aléatoires utilisant un générateur de nombres aléatoires (RNG)"
-        },
-        "keysanity": {
-            "default": False,
-            "disabled": True,
-            "description": ["Lorsque cette option est activée, les clés de boss et les petites clés seront mélangées en dehors des donjons.", "When enabled, boss and small keys will be shuffled outside dungeons."],
-            "fr": "La clé de la santé mentale"
-        },
-        "shuffle_bosses": {
-            "default": False,
-            "disabled": True,
-            "compatiable_romhack_builds": ["1.0.2", "dev"],
-            "description": ["Lorsque cette option est activée, tous les boss des donjons seront mélangés. Par exemple, la salle du boss d1 pourrait accueillir le boss d2, et ainsi de suite.", "When enabled, all dungeon bosses will be shuffled around. For example, the d1 boss room could have a d2 boss or etc."],
-            "fr": "Mélanger les boss"
-        },
-        "shuffle_all": {
-            "default": False,
-            "description": ["Lorsque cette option est activée, absolument tout sera mélangé.", "When enabled, absolutely everything will be shuffled around."],
-            "fr": "Tout mélanger"
-        },
-        "guarentee_sword": {
-            "default": True,
-            "description": ["Lorsque cette option est activée, un ouvrier portant un casque de chantier sur l'île de Mist aura toujours une épée sur lui, quelles que soient les conditions logiques.", "When enabled, a hardhat worker on mist island will always have a sword on him, no matter the logic conditions."],
-            "fr": "Assurer une épée"
-        },
         "starting_sword_level": {
             "default": 0x00,
             "options": {
@@ -124,10 +85,51 @@ SETTINGS = {
             "description": ["À utiliser lorsque vous vous déplacez d'un endroit à l'autre dans le jeu.\n\nAucune logique : aucun « softlock » n'est pris en compte lors de la génération aléatoire d'une partie.\n\nLogique de base : vous êtes censé connaître l'itinéraire que vous avez emprunté spontanément lors de votre précédente partie du romhack. Aucune astuce n'est requise.\n\nLogique moyenne : vous êtes censé connaître le fonctionnement du moteur Oracle, ce qui implique de connaître les astuces du jeu. Aucun bug n'est requis.", "Used when shuffling around locations in the game.\n\nNo Logic: no softlocks are put into mind when randomizing a game.\n\nBasic Logic: You are expected to know the route you took casually in the romhack before. No tricks will be required.\n\nMedium Logic: You are expected to know how the oracles engine works, that means knowing tricks ingame. No glitches are required."],
             "fr": "Logique"
         },
+        "shuffle_dungeons": {
+            "default": False,
+            "disabled": True,
+            "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,
+            "description": ["Modifie les portails d'une entrée de donjon pour qu'ils mènent à un autre donjon. Par exemple, l'extérieur du donjon d1 peut mener à l'intérieur du donjon d2, etc.", "Changes the warps of a dungeon entrance to lead to another dungeon. For example, outside d1 can lead to inside d2, or etc."],
+            "fr": "Mélanger les donjons"
+        },
+        "shuffle_items": {
+            "default": True,
+            "description": ["Lorsque cette option est activée, tous les objets du jeu seront mélangés.", "When enabled, all ingame items will be shuffled around."],
+            "fr": "Mélanger les objets"
+        },
+        "shuffle_minigames_that_use_RNG": {
+            "default": False,
+            "compatiable_romhack_builds": assign_objects(["1.0_1.1"], MOREDUNGEONS_VERSIONS),
+            "description": ["Lorsque cette option est activée, tous les mini-jeux dont l'achèvement dépend d'un générateur aléatoire (RNG) devront être validés au cours de votre partie pour pouvoir progresser dans le jeu. Par défaut, cette option est désactivée afin d'éviter que vous ne restiez bloqué au cours de votre partie.", "When enabled, all minigames that rely on RNG to be completed will be required to be checked off during your run in order to get somewhere in the game. By default, this option is disabled to help prevent you from getting stuck in your run."],
+            "fr": "Mini-jeux aléatoires utilisant un générateur de nombres aléatoires (RNG)"
+        },
+        "keysanity": {
+            "default": False,
+            "disabled": True,
+            "description": ["Lorsque cette option est activée, les clés de boss et les petites clés seront mélangées en dehors des donjons.", "When enabled, boss and small keys will be shuffled outside dungeons."],
+            "fr": "La clé de la santé mentale"
+        },
+        "shuffle_bosses": {
+            "default": False,
+            "disabled": True,
+            "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,
+            "description": ["Lorsque cette option est activée, tous les boss des donjons seront mélangés. Par exemple, la salle du boss d1 pourrait accueillir le boss d2, et ainsi de suite.", "When enabled, all dungeon bosses will be shuffled around. For example, the d1 boss room could have a d2 boss or etc."],
+            "fr": "Mélanger les boss"
+        },
+        "shuffle_all": {
+            "default": False,
+            "description": ["Lorsque cette option est activée, absolument tout sera mélangé.", "When enabled, absolutely everything will be shuffled around."],
+            "fr": "Tout mélanger"
+        },
+        "guarentee_sword": {
+            "default": True,
+            "description": ["Lorsque cette option est activée, un ouvrier portant un casque de chantier sur l'île de Mist aura toujours une épée sur lui, quelles que soient les conditions logiques.", "When enabled, a hardhat worker on mist island will always have a sword on him, no matter the logic conditions."],
+            "fr": "Assurer une épée"
+        },
         "open_all_islands": {
             "default": False,
             "fr": "Ouvrir toutes les îles",
-            "compatiable_romhack_builds": ["1.0_2", "dev"],
+            "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,
             "description": ["Lorsque cette option est activée, toutes les îles s'ouvrent dès le lancement du jeu, ce qui permet d'accéder librement au monde ouvert sans avoir à terminer les donjons dans l'ordre.", "When enabled, all islands will open up the second the game is started, allowing for open world access and not completing dungeons in order."]
         }
     },
@@ -140,7 +142,7 @@ SETTINGS = {
         "starting_island": {
             "default": list(ISLANDS.keys())[0],
             "options": starting_island_options,
-            "compatiable_romhack_builds": ["1.0.2", "dev"],
+            "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,
             "fr": "Île de départ",
             "disabled": True,
             "description": ["Une fois configuré, le lien vous mènera vers l'île de votre choix. L'option « Aléatoire » vous enverra sur une île choisie au hasard. Si vous sélectionnez une île autre que Mist Island, toutes les îles seront accessibles, transformant ainsi le jeu en monde ouvert (pour le moment, jusqu'à ce que le générateur aléatoire d'expérience de jeu soit ajouté).", "When configured, link will end up in an island of your choosing. the Random option will put you onto a random island. If any other island outside of Mist Island is selected, all islands will open up, making the game open world (for now until the gameplay experience randomizer is added)"]
