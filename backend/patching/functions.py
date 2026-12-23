@@ -470,7 +470,7 @@ def change_subscreen(parsed_sym: sym, asm_code: dict):
 		"db TREASURE_BOMB_FLOWER,		$27, $07\n"
 		"db TREASURE_BOMB_FLOWER_LOWER_HALF,	$47, $07\n"
 		"db TREASURE_CROWN_KEY,			$37, $07\n"
-		"db TREASURE_41_02,		$3a, $08\n"
+		"db TREASURE_BROTHER_EMBLEM,		$3a, $08\n"
 		"db TREASURE_SLATE,			$3d, $09\n"
 
 		"; Row 3\n"
@@ -1166,7 +1166,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     # Remove prompt for the photos hint.
                     apply_asm_code(parsed_sym, asm_code, "photosHint", "ret")
                     # Apply more functions for interaction deletion.
-                    arr.extend(["praise", "dreamComment"])
+                    arr.extend(["praise", "dreamComment", "echoShells"])
                 for s in arr: # Same thing with the praise block
                     apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 

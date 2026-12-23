@@ -451,7 +451,7 @@ class Randomizer():
             for a in [[3, [
                 ["arrivalTalk", "windCatchUp"], ["praise", "kissCheck"], 
                 ["dreamComment", "checkSunAndMoon"],
-                ["windCatchUp", "raft"]
+                ["windCatchUp", "raft"], ["echoShells", "brasia"]
             ]], [1, [["photosHint", "marineTalk"]]]]:
                 for b in a[1]:
                     arrivalTalkAddr = parsed_sym.find("label", b[0])[0]
