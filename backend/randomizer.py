@@ -3,8 +3,8 @@ import hashlib
 import json
 import base64
 
+from .data.constants import *
 from .data.locations import locations_data, ROM_HASH
-from .data.constants import DUNGEON_NAMES
 from .data.items import *
 from .ap.patching.RomData import RomData
 from .ap.patching.z80asm.Assembler import *
@@ -359,7 +359,7 @@ class Randomizer():
         bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
         obj_modfier = ObjectModifier(asm_code, bank_caves, parsed_sym)
 
-        if settings_copy["shuffle_items"] and patch_data["romhack_version"] == "dev":
+        if settings_copy["shuffle_items"] and has_dev_build():
             obj_modfier.modify_objects_in_room(0x015) # Remove the bottle from the dream world of lagoon island to prevent conflicts.
             obj_modfier.modify_objects_in_room(0x064) # Same thing with the buried key in the Isle of Echoes.
 
@@ -386,7 +386,7 @@ class Randomizer():
                     [0x424, [arr1]], # d1 entrance
                     [0x418, [arr1]], # d1 miniboss arena
                 ]
-                if patch_data["romhack_version"] in ["dev"]:
+                if has_dev_build():
                     groups_and_rooms.extend([
                         [0x5aa, [arr1]], # d5 entrance
                         [0x583, [arr1]], # d5 miniboss arena
@@ -404,7 +404,7 @@ class Randomizer():
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
             ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
             ["runGaleSeedMenu", "runMapMenu"], ["impaNpc_determineTextAndPositionInHouse@val00", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition"],
-            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "loadRememberedCompanion" if patch_data["romhack_version"] != "dev" else "balladeTunicEditorStart"]]
+            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "loadRememberedCompanion" if not has_dev_build() else "balladeTunicEditorStart"]]
         if patch_data["romhack_version"] != "prototype":
             for group in range(2): # Remove outdoor interactions that aren't needed.
                 for i in range(0x00, 0xe0, 0x10):
@@ -425,7 +425,7 @@ class Randomizer():
             tokayArr.extend(["getWildTokayObjectDataIndex", "tokayIslandStolenItems"])
             if settings_copy["shuffle_items"]:
                 tokayArr.append(["balladeNpc01Script", 0x4000])
-                if patch_data["romhack_version"] == "dev":
+                if has_dev_build():
                     tokayArr.extend(["hasBottle", ["gaspard@idle", "gaspard@gift"]])
 
         endbanks2append = {}
@@ -444,7 +444,7 @@ class Randomizer():
                 bank_caves[getWildTokayObjectDataIndexAddr.bank].append(au)
         bank_caves[0x14] = 0x3c99 # Manually modifying bank 14 because the size of a function in there is oversized.
 
-        if patch_data["romhack_version"] in ["dev"] and not (
+        if has_dev_build() and not (
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
         ):
             eobs = {}
@@ -470,10 +470,6 @@ class Randomizer():
         remove_additional_fileselect_options(parsed_sym, asm_code)
         remove_unneccessary_cutscenes(rom_data, parsed_sym, patch_data, init_flags, asm_code, settings_copy, obj_modfier)
         check_test_mode(rom_data, asm_code, parsed_sym, patch_data)
-
-        # Fix a bug in the singer's house that warps link to the wrong room when the singer is woken up.
-        if patch_data["romhack_version"] == "dev":
-            apply_asm_code(parsed_sym, asm_code, "singer@flags", "call getThisRoomFlags")
 
         # Call more functions that rely heavily on the vanilaize rom setting not being selected.
         if not patch_data["vanilaize_rom"]:

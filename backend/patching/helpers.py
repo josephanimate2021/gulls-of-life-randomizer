@@ -34,3 +34,14 @@ def apply_asm_code(parsed_sym: sym, asm_code: dict, label: str, code: str):
 def apply_all_asm_codes(parsed_sym: sym, asm_code: dict, arr: list):
     for a in arr:
         apply_asm_code(parsed_sym, asm_code, a[0], a[1])
+
+def assign_objects(*objs: list | dict) -> list | dict | None:
+    list2q = []
+    dict1 = {}
+    for j in objs:
+        if isinstance(j, dict):
+            dict1 = dict1 | j
+        elif isinstance(j, list):
+            list2q.extend(j)
+    assert len(list2q) == 0 or len(dict1) == 0, "Sorry, but assigning both dicts and lists are not supported in this function."
+    return list2q if len(list2q) > 0 else dict1 if len(dict1) > 0 else None

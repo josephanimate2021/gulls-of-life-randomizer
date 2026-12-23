@@ -96,7 +96,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             if patch_data["shuffle_minigames_that_use_RNG"]:
                 fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
-        if patch_data["romhack_version"] == "dev":
+        if has_dev_build():
             fill_burried_heart_loc(parsed_sym, asm_code)
             fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
@@ -114,11 +114,25 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             fill_graveyard_dive_loc(parsed_sym, asm_code)
             fill_rupee_minigame_loc(parsed_sym, asm_code, patch_data["shuffle_minigames_that_use_RNG"])
             change_subscreen(parsed_sym, asm_code)
+            if patch_data["romhack_version"] == "dev":
+                fill_d8_torches_loc(parsed_sym, asm_code)
 
         # Make the seed shooter give a pair of ember seeds.
         extraItemsToAddTableAddr = parsed_sym.find("label", "giveTreasure_body@extraItemsToAddTable")[0]
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom(), 0x0f)
         rom.write_byte(extraItemsToAddTableAddr.address_in_rom() + 2, 0x99) # 99 ember seeds just to he safe.
+
+def fill_d8_torches_loc(parsed_sym: sym, asm_code: dict):
+    # Make lighting the torches in sleepless tower give the user a normal gift.
+    apply_asm_code(parsed_sym, asm_code, "moonTorches@sablier", (
+        "ld a,(wTextIsActive)\n"
+        "or a\n"
+        "ret nz\n"
+        "call getThisRoomFlags\n"
+        "and $20\n"
+        "ld bc,locations.hourglassGift\n"
+        "call nz,giveTreasureAboveLink"
+    ))
 
 def fill_rupee_minigame_loc(parsed_sym: sym, asm_code: dict, shuffled_2_games: bool = False):
     fake_assembler = Z80Assembler([0], {}, bytes())
@@ -1148,12 +1162,13 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
                 arr = ["arrivalTalk", "windCatchUp"]
-                if patch_data["romhack_version"] in ["dev"]:
+                if has_dev_build():
                     arr.extend(["praise", "dreamComment", "photosHint"])
                 for s in arr: # Same thing with the praise block
                     apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 
                 label = "marineToBeContinuedScript@go"
+                required_verses = 7 # TODO: Implement required verses for opening sleepless tower + beating the final boss to give a user an option to shorten their run.
                 if not settings_copy["open_all_islands"]:
                     # Skips the text and sets some flags for jingle island ontop of the marin ending beach script.
                     apply_asm_code(parsed_sym, asm_code, label, (
@@ -1162,7 +1177,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                         "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2"
                         "db scriptend"
                     ))
-                    if patch_data["romhack_version"] in ["dev"]:
+                    if has_dev_build():
                         obj_modifier.modify_objects_in_room(0x1aa, [[0xf2, 0xeb, 0x12, 0x08, 0x08]])
                 else:
                     # Skips all text
@@ -1172,7 +1187,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     ))
 
                     # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
-                    apply_asm_code(parsed_sym, asm_code, "marineBeachScript", "\n".join([f"db setglobalflag,$5{i}" for i in range(7 if patch_data["romhack_version"] in ["dev"] else 3)]) + "\ndb scriptend")
+                    apply_asm_code(parsed_sym, asm_code, "marineBeachScript", "\n".join([f"db setglobalflag,$5{i}" for i in range(required_verses if has_dev_build() else 3)]) + "\ndb scriptend")
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
@@ -1194,24 +1209,32 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                 )
 
-                if patch_data["romhack_version"] in ["dev"]:
+                if has_dev_build():
                     # D3-D7
 
                     # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
                     snds = ["SND_NONE", "SND_NONE", "SND_TUNE_OF_ECHOES", "MUS_BALLADE_TEMPETES", "SND_SOLVEPUZZLE_2"]
 
                     # Loop until all of the code is inserted into the appropriate places.
-                    for i in range(3, 8):
+                    for i in range(3, required_verses + 1):
                         offsetAsInt += 6
                         asm_code[f"{bank}/{simple_hex(offsetAsInt, 4)}/"] = f"dw setEndFlagsD{i}"
                         asm_code[f"{bank}//setEndFlagsD{i}"] = (
                             (
                                 f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n" 
                                 f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
-                            ) if not settings_copy["open_all_islands"] and (i < 7) else "" # TODO: Verse requirements for sleepless tower entry.
+                            ) if not settings_copy["open_all_islands"] or i == required_verses else "" # TODO: Verse requirements for sleepless tower entry.
                         ) + f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                         if i == 3: # Special case for d3.
                             offsetAsInt += 6
+
+                    if required_verses < 7:
+                        code = ""
+                        for i in range(required_verses, 8):
+                            if i == 7:
+                                code += f"db $0{ENDINGS_ENUM.index('END_SOUND')},{snds[i - 3]}\n"
+                            code += f"db $0{ENDINGS_ENUM.index('END_FLAG')},$5{i}\n"
+                        asm_code[f"{bank}//setEndFlagsD{required_verses}"] = code + f"db $0{ENDINGS_ENUM.index('END_DONE')}"
 
             else:
                 # Cancels the d1 ending sequence.
@@ -1319,7 +1342,7 @@ def set_room_flags(flag: int, rooms: int | list[int], rom_flags: RomGlobalFlags)
         rom_flags.insert_code(f"ld a,${simple_hex(flag)}")
 
 def check_test_mode(rom_data: RomData, asm_code: dict, parsed_sym: sym, patch_data: dict):
-    if patch_data["test_mode"] and patch_data["romhack_version"] == "dev":
+    if patch_data["test_mode"] and has_dev_build():
         change_link_spawn(patch_data, rom_data, asm_code, parsed_sym, 0x03, 0x9f, x_pos=0x40)
     else:
         island_info = ISLANDS[patch_data["starting_island"]]

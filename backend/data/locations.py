@@ -33,7 +33,7 @@ locations_data = {
         },
         "room": 0x189,
         "shortName": "buriedHeart",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1
     },
@@ -55,7 +55,7 @@ locations_data = {
         "room": 0x108,
         "bit_mask": 0x40,
         "shortName": "rupeeMinigameV2Dig",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
         "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
@@ -67,7 +67,7 @@ locations_data = {
         "room": 0x1ac,
         "bit_mask": 0x80,
         "shortName": "rupeeMinigameV2FirstChest",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
         "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
@@ -79,7 +79,7 @@ locations_data = {
         "room": 0x5ea, # TODO: Figure out archipelago implementation for this game.
         "bit_mask": 0x40,
         "shortName": "rupeeMinigameV2Mamono",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
         "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True
@@ -91,7 +91,7 @@ locations_data = {
         "room": 0x5ea,
         "bit_mask": 0x80,
         "shortName": "rupeeMinigameV2SecondChest",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
         "hidden": False if get_rando_settings() is not None and get_rando_settings()["shuffle_minigames_that_use_RNG"] else True,
@@ -103,7 +103,7 @@ locations_data = {
         "room": 0x5ee,
         "bit_mask": 0x40,
         "shortName": "rupeeMinigameV2Lynels",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
     },
@@ -114,7 +114,7 @@ locations_data = {
         "room": 0x5ee,
         "bit_mask": 0x80,
         "shortName": "rupeeMinigameV2ThirdChest",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "island": 1,
     },
@@ -269,7 +269,7 @@ locations_data = {
       # "requirements": None,
         #"treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         #"shortName": "jingleIslandShop"
-        #"compatiable_versions": ["1.0_2", "dev"],
+        #"compatiable_versions": MOREDUNGEONS_VERSIONS,
         #"island": 2
     #}
     "Jingle Hamlet (Real World): Chest On Seperate Island": {
@@ -283,7 +283,7 @@ locations_data = {
         },
         "room": 0x0113,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 2
     },
     "Jingle Hamlet (Real World): Hide And Seek": {
@@ -292,7 +292,7 @@ locations_data = {
         "room": 0x0120,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "twinsMinigame",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 2
     },
     "Jingle Hamlet (Real World): Chest Across Pit": {
@@ -304,7 +304,7 @@ locations_data = {
         },
         "room": 0x05b0,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
         "island": 2
     },
     "Toy Chest: Compass Chest": {
@@ -313,7 +313,7 @@ locations_data = {
         "room": 0x043a,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Map Chest": {
         "vanila_item": get_item_names_from_dungeon(2)[0],
@@ -321,7 +321,7 @@ locations_data = {
         "room": 0x043b,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Small Key Drop": {
         "vanila_item": get_item_names_from_dungeon(2)[2],
@@ -330,7 +330,7 @@ locations_data = {
         "dungeon": 2,
         "shortName": "d2SmallKeyDrop",
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
         "randomized": False
     },
     "Toy Chest: Chest Across Pit": {
@@ -349,7 +349,7 @@ locations_data = {
         "dungeon": 2,
         "room": 0x0434,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Bommorang Chest": {
         "vanila_item": "Spinning Boomerang",
@@ -357,7 +357,7 @@ locations_data = {
         "room": 0x0431,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Miniboss": {
         "vanila_item": get_item_names_from_dungeon(2)[4],
@@ -371,7 +371,7 @@ locations_data = {
         "room": 0x042c,
         "dungeon": 2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Boss": {
         "vanila_item": "Heart Container",
@@ -384,7 +384,7 @@ locations_data = {
         "shortName": "d2Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "dungeon": 2,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Verse": {
         "vanila_item": "Verse #2",
@@ -394,7 +394,7 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "dungeon": 2,
         "randomized": False,
-        "compatiable_versions": ["1.0_2", "dev"],
+        "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     # TODO: Essence check (D2)
     "Lagoon of Vows (Real World): Chest Inside Cave": {
@@ -402,7 +402,7 @@ locations_data = {
         "requirements": None,
         "room": 0x05b1,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Letter In Bottle": {
@@ -416,7 +416,7 @@ locations_data = {
         "room": 0x115,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "letterInBottle",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Trade In Bottle": {
@@ -429,7 +429,7 @@ locations_data = {
         "room": 0x323,
         "shortName": "bottleTrade",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Diving Game (2m)": {
@@ -442,7 +442,7 @@ locations_data = {
         "room": 0x7d1,
         "shortName": "divingGameGift1",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Diving Game (3m)": {
@@ -455,7 +455,7 @@ locations_data = {
         "room": 0x7d2,
         "shortName": "divingGameGift2",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Diving Game (4m)": {
@@ -468,7 +468,7 @@ locations_data = {
         "room": 0x7d3,
         "shortName": "divingGameGift3",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Lagoon of Vows (Real World): Diving Game (7m)": {
@@ -481,7 +481,7 @@ locations_data = {
         "room": 0x7d6,
         "shortName": "divingGameGift4",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 3
     },
     "Murmuring Reef: Dungeon Map Chest": {
@@ -494,14 +494,14 @@ locations_data = {
         "room": 0x0540,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "dungeon": 3,
-        "compatiable_versions": ["dev"]
+        "compatiable_versions": DEV_VERSIONS
     },
     "Murmuring Reef: Small Key Drop": {
         "vanila_item": get_item_names_from_dungeon(3)[2],
         "requirements": require_kill_normal_enemy(),
         "room": 0x053e,
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "shortName": "d3SmallKeyDrop",
         "dungeon": 3,
         "randomized": False
@@ -516,7 +516,7 @@ locations_data = {
         "room": 0x053a,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"]
+        "compatiable_versions": DEV_VERSIONS
     },
     "Murmuring Reef: Miniboss": {
         "vanila_item": "Mermaid Suit",
@@ -529,7 +529,7 @@ locations_data = {
         "room": 0x0537,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"]
+        "compatiable_versions": DEV_VERSIONS
     },
     "Murmuring Reef: Surfaced Rupee Chest": {
         "vanila_item": "Rupees (30)",
@@ -541,7 +541,7 @@ locations_data = {
         "room": 0x053d,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
     },
     "Murmuring Reef: Shells Puzzle": {
         "vanila_item": get_item_names_from_dungeon(3)[4],
@@ -553,7 +553,7 @@ locations_data = {
         "room": 0x0539,
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
     },
     "Murmuring Reef: Boss": {
         "vanila_item": "Heart Container",
@@ -566,7 +566,7 @@ locations_data = {
         "shortName": "d3Boss",
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
     },
     "Murmuring Reef: Verse": { # TODO: Dungeons 3-7 have the essence pedestal in the same room as the boss, somehow make AP detect this location and others following that seperately.
         "vanila_item": "Verse #3",
@@ -575,7 +575,7 @@ locations_data = {
         "shortName": "d3Boss",
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "randomized": False
     },
     "Ember Peak (Real World): Starting Gift": {
@@ -586,7 +586,7 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
         "hidden": not (get_rando_settings() is not None and get_rando_settings()["starting_island"] == "Ember Peak"),
         "island": 4,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
     },
     "Ember Peak (Dream World): Pinceau's Gift": {
         "vanila_item": "Painting",
@@ -600,7 +600,7 @@ locations_data = {
         "room": 0x019,
         "shortName": "dreamPainterGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 4
     },
     "Ember Peak (Real World): Red Goron's Gift": {
@@ -613,7 +613,7 @@ locations_data = {
         "room": 0x12a,
         "shortName": "brasiaGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 4
     },
     "Sleeping Forge: Compass Chest": {
@@ -625,7 +625,7 @@ locations_data = {
         },
         "room": 0x4b9,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Small Key Drop": {
@@ -634,7 +634,7 @@ locations_data = {
         "room": 0x4bd,
         "shortName": "d4SmallKeyDrop",
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4,
         "randomized": False
     },
@@ -658,7 +658,7 @@ locations_data = {
         },
         "room": 0x4b1,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Chest With Pots and Ropes": {
@@ -670,7 +670,7 @@ locations_data = {
         },
         "room": 0x4b2,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Chest above Yellow Statue": {
@@ -682,7 +682,7 @@ locations_data = {
         },
         "room": 0x4af,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Chest in Giant Hole Room": {
@@ -694,7 +694,7 @@ locations_data = {
         },
         "room": 0x4b0,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Cane Puzzle": {
@@ -706,7 +706,7 @@ locations_data = {
         },
         "room": 0x4ae,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Boss": {
@@ -719,7 +719,7 @@ locations_data = {
         "room": 0x4bf,
         "shortName": "d4Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4
     },
     "Sleeping Forge: Verse": {
@@ -727,7 +727,7 @@ locations_data = {
         "requirements": None,
         "room": 0x4bf,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 4,
         "randomized": False
     },
@@ -737,7 +737,7 @@ locations_data = {
         "room": 0x325,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "graveyardOldManGift",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 5
     },
     "Isle of Echoes (Real World): Dive": {
@@ -750,7 +750,7 @@ locations_data = {
         "room": 0x174,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "graveyardDive",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 5
     },
     "The Snakes' Burrow: Chest Under Armos": {
@@ -758,7 +758,7 @@ locations_data = {
         "requirements": require_kill_normal_enemy(True),
         "room": 0x4d3,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 11
     },
     "The Snakes' Burrow: Chest Before Rhyhtm Boss": {
@@ -771,7 +771,7 @@ locations_data = {
         },
         "room": 0x4d6,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 11
     },
     "Isle of Echoes (Real World): Burried Key": {
@@ -784,7 +784,7 @@ locations_data = {
         "room": 0x164,
         "shortName": "graveyardBuriedKey",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 5
     },
     "Isle of Echoes (Dream World): Grandma": {
@@ -797,7 +797,7 @@ locations_data = {
         "room": 0x164,
         "shortName": "grandmaAtGraveyard",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 5
     },
     "Echo Cathedral: Compass Chest": {
@@ -809,7 +809,7 @@ locations_data = {
         },
         "room": 0x593,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Right Wing": {
@@ -821,7 +821,7 @@ locations_data = {
         },
         "room": 0x58e,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Dungeon Map Chest": {
@@ -833,7 +833,7 @@ locations_data = {
         },
         "room": 0x592,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Left Wing": {
@@ -845,7 +845,7 @@ locations_data = {
         },
         "room": 0x58b,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest in Middle": {
@@ -857,7 +857,7 @@ locations_data = {
         },
         "room": 0x58d,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest after Miniboss": {
@@ -869,7 +869,7 @@ locations_data = {
         },
         "room": 0x57c,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Very Left Wing": {
@@ -882,7 +882,7 @@ locations_data = {
         },
         "room": 0x580,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Very Right Wing": {
@@ -894,7 +894,7 @@ locations_data = {
         },
         "room": 0x589,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Chest Past Pit": {
@@ -906,7 +906,7 @@ locations_data = {
         },
         "room": 0x57f,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5
     },
     "Echo Cathedral: Verse": {
@@ -919,7 +919,7 @@ locations_data = {
         },
         "room": 0x57b,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 5,
         "randomized": False
     },
@@ -935,7 +935,7 @@ locations_data = {
         "room": 0x148,
         "shortName": "motherPlumeGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 6
     },
     "Sky Sprial: Chest in Crystals Room": {
@@ -949,7 +949,7 @@ locations_data = {
         },
         "room": 0x43f,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Color Tiles Puzzle": {
@@ -961,7 +961,7 @@ locations_data = {
         },
         "room": 0x442,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Chest in Hidden Room": {
@@ -973,7 +973,7 @@ locations_data = {
         },
         "room": 0x449,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Chest by Armos and Switch": {
@@ -981,7 +981,7 @@ locations_data = {
         "requirements": require_kill_normal_enemy(True),
         "room": 0x443,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Chest by Single Crystal": {
@@ -989,7 +989,7 @@ locations_data = {
         "requirements": can_trigger_far_switch(True),
         "room": 0x446,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Miniboss": {
@@ -1002,7 +1002,7 @@ locations_data = {
         },
         "room": 0x447,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Boss Key Chest": {
@@ -1015,7 +1015,7 @@ locations_data = {
         },
         "room": 0x44d,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Boss": {
@@ -1029,7 +1029,7 @@ locations_data = {
         "room": 0x454,
         "shortName": "d6Boss",
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 6
     },
     "Sky Sprial: Verse": {
@@ -1037,7 +1037,7 @@ locations_data = {
         "requirements": None,
         "room": 0x454,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "randomized": False,
         "dungeon": 6
     },
@@ -1047,7 +1047,7 @@ locations_data = {
         "room": 0x327,
         "shortName": "watchmanGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 7
     },
     "Isle of the Great Sleep (Real World): Rupee Chest": {
@@ -1055,7 +1055,7 @@ locations_data = {
         "requirements": None,
         "room": 0x1c1,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 7
     },
     "Isle of the Great Sleep (Dream World): Rupee Chest": {
@@ -1067,7 +1067,7 @@ locations_data = {
         },
         "room": 0x0c1,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 7
     },
     "Frost Palace: Dungeon Map Chest": {
@@ -1082,7 +1082,7 @@ locations_data = {
         },
         "room": 0x45c,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Chest by Pit and Torches": {
@@ -1094,7 +1094,7 @@ locations_data = {
         },
         "room": 0x45c,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Miniboss": {
@@ -1106,7 +1106,7 @@ locations_data = {
         },
         "room": 0x45a,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Compass Chest": {
@@ -1119,7 +1119,7 @@ locations_data = {
         },
         "room": 0x461,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Chest Near Far Switch": {
@@ -1131,7 +1131,7 @@ locations_data = {
         },
         "room": 0x460,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Boss Key Chest": {
@@ -1143,7 +1143,7 @@ locations_data = {
         },
         "room": 0x45f,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Boss": {
@@ -1156,7 +1156,7 @@ locations_data = {
         "room": 0x464,
         "treasure_spawn_mode": TREASURE_SPAWN_POOF,
         "shortName": "d7Boss",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "dungeon": 7
     },
     "Frost Palace: Verse": {
@@ -1164,7 +1164,7 @@ locations_data = {
         "requirements": None,
         "room": 0x464,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "randomized": False,
         "dungeon": 7
     },
@@ -1175,11 +1175,11 @@ locations_data = {
                 ("Dawn Bell", 1),
             ]
         },
-        "room": 0x1c1,
+        "room": 0x329,
         "bit_mask": 0x04,
         "shortName": "singerGift",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 7
     },
     "Sleepless Tower: Light Torches": {
@@ -1197,16 +1197,27 @@ locations_data = {
         },
         "room": 0x5c1,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
-        "randomized": False, # This location does not work right now.
+        "compatiable_versions": DEV_VERSIONS,
+        "randomized": False if get_rando_settings() is None or get_rando_settings()["romhack_version"] != "dev" else True,
+        "shortName": "hourglassGift",
         "dungeon": 8
     },
     "Sleepless Tower: Verse": {
         "vanila_item": "Verse #8",
-        "requirements": require_kill_normal_enemy(),
+        "requirements": {
+            "all": [
+                require_kill_normal_enemy(),
+                {
+                    "any": [
+                        ("conditional", get_rando_settings() is None or get_rando_settings()["romhack_version"] != "dev"), # You don't actually need the hourglass to destroy the final boss (yet), the creator just now implemented the requirement for the hourglass to open a set of stairs.
+                        ("Hourglass", 1)
+                    ]
+                }
+            ]
+        },
         "room": 0x5c4,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "randomized": False,
         "dungeon": 8
     },
@@ -1235,7 +1246,7 @@ locations_data = {
         "room": 0x5bf,
         "shortName": "gameCompletionGift1",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 9,
         "randomized": False
     },
@@ -1245,7 +1256,7 @@ locations_data = {
         "room": 0x5b6,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "shortName": "gameCompletionGift2",
-        "compatiable_versions": ["dev"],
+        "compatiable_versions": DEV_VERSIONS,
         "island": 9,
         "randomized": False
     }
