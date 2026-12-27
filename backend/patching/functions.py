@@ -708,7 +708,68 @@ def fill_diving_locs(parsed_sym: sym, asm_code: dict):
     code_stuff = []
 
     # Have the surf instructor not check for anything.
-    code_stuff.append(["surfInstructor@idle", "nop\nnop\nnop"])
+
+
+    code_stuff.append(["surfInstructor@idle", (
+        "call interactionAnimateAsNpc\n"
+        "ld a,$61\n" # GLOBALFLAG_BALLADE_CONTRE
+        "call checkGlobalFlag\n"
+        "jr nz,@npcTalkStage1\n"
+        "ld a,$62\n" # GLOBALFLAG_BALLADE_CONTRE_PRET
+        "call checkGlobalFlag\n"
+        "jr z,@npcTalkStage1\n"
+        "ld a,(wScrollMode)\n"
+        "and $01\n"
+        "ret z\n"
+        "ld a,$61\n"
+        "call setGlobalFlag\n"
+        "ld a,$91\n"
+        "ld (wDisabledObjects),a\n"
+        "ld a,SND_GETITEM\n"
+        "call playSound\n"
+        "ld bc,$5b34\n"
+        "ld a,$02\n"
+        "jp npcSay\n"
+    "@npcTalkStage1:\n"
+        "ld a,$65\n" # GLOBALFLAG_BALLADE_SYNCOPE
+        "call checkGlobalFlag\n"
+        "jr z,@noSyncope\n"
+        "ld a,(wScrollMode)\n"
+        "and $01\n"
+        "ret z\n"
+        "ld a,$65\n" # GLOBALFLAG_BALLADE_SYNCOPE
+        "call unsetGlobalFlag\n"
+        "ld a,$91\n"
+        "ld (wDisabledObjects),a\n"
+        "ld bc,$5be6\n"
+        "ld a,$02\n"
+        "jp npcSay\n"
+    "@noSyncope:\n"
+        "call npcCheckTalk\n"
+        "ret z\n"
+        "ld a,$5a\n" # GLOBALFLAG_BALLADE_SURF
+        "call checkGlobalFlag\n"
+        "jr nz,@offer\n"
+        "ld bc,$5adf\n"
+        "ld a,$03\n"
+        "jp npcSay\n"
+
+    "@offer:\n"
+        "ld bc,$5ae1\n"
+        "ld a,($cad6)\n"
+        "and $20\n"
+        "jr z,@prepNpcTalkStage2\n"
+        "ld c,$e6\n"
+        "jr @npcTalkStage2\n"
+    "@prepNpcTalkStage2:\n"
+        "ld a,($cad2)\n"
+        "and $20\n"
+        "jr nz,@npcTalkStage2\n"
+        "ld bc,$5be5\n"
+    "@npcTalkStage2:\n"
+        "ld a,$04\n"
+        "jp npcSay"
+    )])
 
     # Modify fosse frames to my new one.
     code_stuff.append(["fosseAir@init", (
@@ -1166,7 +1227,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     # Remove prompt for the photos hint.
                     apply_asm_code(parsed_sym, asm_code, "photosHint", "ret")
                     # Apply more functions for interaction deletion.
-                    arr.extend(["praise", "dreamComment", "echoShells"])
+                    arr.extend(["praise", "dreamComment"])
                 for s in arr: # Same thing with the praise block
                     apply_asm_code(parsed_sym, asm_code, s, "jp interactionDelete")
 

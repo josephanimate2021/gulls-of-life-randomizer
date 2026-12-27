@@ -102,11 +102,22 @@ class CollectMode():
         if item_ids[0] == 0x40: # TODO: Essence shuffle
             return item_ids
         if location_name in self.existing_item_collect_subids:
-            item_ids[1] = self.existing_item_collect_subids[location_name]
-            return item_ids
+            return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
         if item_name in self.item_name_replacements: # If there are any replacements made for the item name, inject them here.
             item_name = self.item_name_replacements[item_name]
+
+        dungeon_items = [
+            "Dungeon Map",
+            "Compass"
+        ]
+        if get_rando_settings() is None or not get_rando_settings()["keysanity"]:
+            dungeon_items.extend([
+                "Small Key",
+                "Master Key",
+                "Boss Key"
+            ])
+                                    
 
         spawn_mode = locations_data[location_name]["treasure_spawn_mode"]
         item_addr = GameboyAddress(self.treasureData_addr.bank, self.treasureData_addr.offset + find_address_for_param_helper(item_ids[0], 0))
@@ -179,7 +190,7 @@ class CollectMode():
                 )
                 return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
-            if self.itemsCount[item_name] == 1:
+            if self.itemsCount[item_name] == 1 and item_name not in dungeon_items:
                 self.existing_item_collect_subids[location_name] = item_ids[1]
                 self.write_spawn_mode(item_bytes_subid[0], addr + find_address_for_param_helper(item_ids[1], 0), spawn_mode, grab_mode, rom, location_name)
                 return item_ids
@@ -199,13 +210,11 @@ class CollectMode():
                                     (item_ids[0] == 0x06 and subid == 3) # Magic Bommerang
                                     or (item_ids[0] == 0x16 and subid == 2) # Power Glove
                                 ):
-                                    if item_name not in [
-                                        "Small Key",
-                                        "Master Key",
-                                        "Boss Key",
-                                        "Dungeon Map",
-                                        "Compass"
-                                    ]:
+                                    if item_name not in self.new_collect_modes or collect_mode not in self.new_collect_modes[item_name]:
+                                        if item_name not in self.new_collect_modes:
+                                            self.new_collect_modes[item_name] = []
+                                        self.new_collect_modes[item_name].append(collect_mode)
+                                    if item_name not in dungeon_items:
                                         rom.write_bytes(addr.address_in_rom() + 1, item_bytes_subid[1:]) # Change item parameters.
                                     self.existing_item_collect_subids[location_name] = subid
                                     return [item_ids[0], self.existing_item_collect_subids[location_name]]
@@ -220,12 +229,16 @@ class CollectMode():
                         if item_name not in self.new_collect_modes:
                             self.new_collect_modes[item_name] = []
                         self.new_collect_modes[item_name].append(self.collect_mode)
+                        addr = self.collect_mode[2]
+                        if item_name not in dungeon_items:
+                            rom.write_bytes(addr.address_in_rom() + 1, item_bytes_subid[1:]) # Change item parameters.
                         return True
                     return loop()
                 loop()
                 self.existing_item_collect_subids[location_name] = self.collect_mode[0]
                 return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, grab_mode, rom, location_name)]
             except:
+                raise Exception(f"Could not find spawn mode {spawn_mode} for {item_name}. A feature for that will be implemented soon.")
                 # Nothing was found (TODO: Implement this a better way)
                 addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
                 label = self.parsed_sym.find("label_findFromBankAndAddr", addr)
@@ -264,6 +277,8 @@ class CollectMode():
             for g in range(0x04):
                 for h in range(0x00, 0x09, 0x08):
                     if (s + g + h) == item_byte:
+                        if h == 0x00:
+                            h = 0x08
                         if g == TREASURE_GRAB_INSTANT and spawn_mode != TREASURE_SPAWN_CHEST:
                             g = grab_mode
                         rom.write_byte(addr.address_in_rom(), (spawn_mode + g + TREASURE_SET_ITEM_ROOM_FLAG))

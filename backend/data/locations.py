@@ -307,7 +307,7 @@ locations_data = {
         "island": 2
     },
     "Toy Chest: Compass Chest": {
-        "vanila_item": get_item_names_from_dungeon(2)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": can_dream_in_jingle(),
         "room": 0x043a,
         "dungeon": 2,
@@ -315,7 +315,7 @@ locations_data = {
         "compatiable_versions": MOREDUNGEONS_VERSIONS,
     },
     "Toy Chest: Map Chest": {
-        "vanila_item": get_item_names_from_dungeon(2)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": can_dream_in_jingle(),
         "room": 0x043b,
         "dungeon": 2,
@@ -484,7 +484,7 @@ locations_data = {
         "island": 3
     },
     "Murmuring Reef: Dungeon Map Chest": {
-        "vanila_item": get_item_names_from_dungeon(3)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Zora's Flippers", 1)
@@ -506,7 +506,7 @@ locations_data = {
         "randomized": False
     },
     "Murmuring Reef: Compass Chest": {
-        "vanila_item": get_item_names_from_dungeon(3)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Zora's Flippers", 1)
@@ -616,7 +616,7 @@ locations_data = {
         "island": 4
     },
     "Sleeping Forge: Compass Chest": {
-        "vanila_item": get_item_names_from_dungeon(4)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Power Bracelet", 1)
@@ -661,7 +661,7 @@ locations_data = {
         "dungeon": 4
     },
     "Sleeping Forge: Chest With Pots and Ropes": {
-        "vanila_item": get_item_names_from_dungeon(4)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Power Bracelet", 1)
@@ -800,7 +800,7 @@ locations_data = {
         "island": 5
     },
     "Echo Cathedral: Compass Chest": {
-        "vanila_item": get_item_names_from_dungeon(5)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Cathedral Key", 1)
@@ -824,7 +824,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Dungeon Map Chest": {
-        "vanila_item": get_item_names_from_dungeon(5)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Cathedral Key", 1)
@@ -836,7 +836,7 @@ locations_data = {
         "dungeon": 5
     },
     "Echo Cathedral: Chest on Left Wing": {
-        "vanila_item": get_item_names_from_dungeon(5)[2],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Cathedral Key", 1)
@@ -952,7 +952,7 @@ locations_data = {
         "dungeon": 6
     },
     "Sky Sprial: Color Tiles Puzzle": {
-        "vanila_item": get_item_names_from_dungeon(6)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 has_small_keys(6)
@@ -976,7 +976,7 @@ locations_data = {
         "dungeon": 6
     },
     "Sky Sprial: Chest by Armos and Switch": {
-        "vanila_item": get_item_names_from_dungeon(6)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": require_kill_normal_enemy(True),
         "room": 0x443,
         "treasure_spawn_mode": TREASURE_SPAWN_CHEST,
@@ -1070,7 +1070,7 @@ locations_data = {
         "island": 7
     },
     "Frost Palace: Dungeon Map Chest": {
-        "vanila_item": get_item_names_from_dungeon(7)[0],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 ("Echo Hook", 1),
@@ -1109,7 +1109,7 @@ locations_data = {
         "dungeon": 7
     },
     "Frost Palace: Compass Chest": {
-        "vanila_item": get_item_names_from_dungeon(7)[1],
+        "vanila_item": "Rupees (10)",
         "requirements": {
             "all": [
                 has_small_keys(7),
@@ -1146,7 +1146,7 @@ locations_data = {
         "dungeon": 7
     },
     "Frost Palace: Boss": {
-        "vanila_item": get_item_names_from_dungeon(7)[4],
+        "vanila_item": "Heart Container",
         "requirements": {
             "all": [
                 has_boss_key(7)
@@ -1183,7 +1183,7 @@ locations_data = {
     },
     "Sleepless Tower: Light Torches": {
         "vanila_item": "Hourglass",
-        "requirements": require_item_that_spits_ember() | {
+        "requirements": {
             "all": [
                 {
                     "all": [
