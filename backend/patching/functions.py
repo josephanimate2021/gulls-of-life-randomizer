@@ -96,7 +96,7 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             if patch_data["shuffle_minigames_that_use_RNG"]:
                 fill_older_rupee_minigame_loc(parsed_sym, asm_code)
                 
-        if has_dev_build():
+        if has_fullgame_build():
             fill_burried_heart_loc(parsed_sym, asm_code)
             fill_bottle_loc(parsed_sym, asm_code)
             fill_tradebottle_loc(parsed_sym, asm_code)
@@ -1223,7 +1223,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                 # Interaction removal for any calls to all blocks listed inside the arr variable because those aren't needed in rando context.
                 # (Gives us some space here and to set flags, and fixes the bridge apearing on it's own in one of the d2 rooms for some reason)
                 arr = ["arrivalTalk", "windCatchUp"]
-                if has_dev_build():
+                if has_fullgame_build():
                     # Remove prompt for the photos hint.
                     apply_asm_code(parsed_sym, asm_code, "photosHint", "ret")
                     # Apply more functions for interaction deletion.
@@ -1241,7 +1241,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                         "db setglobalflag,$51\n" # GLOBALFLAG_BALLADE_ISLAND2"
                         "db scriptend"
                     ))
-                    if has_dev_build():
+                    if has_fullgame_build():
                         obj_modifier.modify_objects_in_room(0x1aa, [[0xf2, 0xeb, 0x12, 0x08, 0x08]])
                 else:
                     # Skips all text
@@ -1251,7 +1251,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     ))
 
                     # Open up all islands when the open_all_islands setting is set or the starting island option isn't Mist Island (until I figure out a way to either randomize or plandomize the gameplay experience)
-                    apply_asm_code(parsed_sym, asm_code, "marineBeachScript", "\n".join([f"db setglobalflag,$5{i}" for i in range(required_verses if has_dev_build() else 3)]) + "\ndb scriptend")
+                    apply_asm_code(parsed_sym, asm_code, "marineBeachScript", "\n".join([f"db setglobalflag,$5{i}" for i in range(required_verses if has_fullgame_build() else 3)]) + "\ndb scriptend")
 
                 # D2
                 # Start with modifying the d2 portion of the endings block before going down the line.
@@ -1273,7 +1273,7 @@ def remove_unneccessary_cutscenes(rom_data: RomData, parsed_sym: sym, patch_data
                     f"db $0{ENDINGS_ENUM.index('END_DONE')}"
                 )
 
-                if has_dev_build():
+                if has_fullgame_build():
                     # D3-D7
 
                     # Sounds indicator to tell the user what dungeon they just finished. The starting number for this list is 3.
@@ -1406,7 +1406,7 @@ def set_room_flags(flag: int, rooms: int | list[int], rom_flags: RomGlobalFlags)
         rom_flags.insert_code(f"ld a,${simple_hex(flag)}")
 
 def check_test_mode(rom_data: RomData, asm_code: dict, parsed_sym: sym, patch_data: dict):
-    if patch_data["test_mode"] and has_dev_build():
+    if patch_data["test_mode"] and has_fullgame_build():
         change_link_spawn(patch_data, rom_data, asm_code, parsed_sym, 0x03, 0x9f, x_pos=0x40)
     else:
         island_info = ISLANDS[patch_data["starting_island"]]
@@ -1416,7 +1416,6 @@ def change_link_spawn(patch_data: dict, rom_data: RomData, asm_code: dict, parse
     initialFileVariablesAddr = parsed_sym.find("label", "initialFileVariables")[0]
     steps = [group, room, y_pos + 0x08, x_pos + 0x08]
     x = x_pos >> 4
-    print(hex(x))
     for i in range(8, 12):
         print(i, simple_hex(steps[i - 8]))
         rom_data.write_byte(initialFileVariablesAddr.address_in_rom() + find_address_for_param_helper(i, -1, 2), steps[i - 8])

@@ -8,11 +8,15 @@ starting_island_options["random"] = ["Au hasard", "Random"]
 SETTINGS = {
     1: {
         "romhack_version": {
-            "default": "latest",
+            "default": "1.0.3",
             "description": ["Version du romhack « Gulls of Life » utilisée lors de la randomisation du jeu. Veuillez noter que les corrections de bugs seront intégrées le cas échéant ; la version du romhack n'est donc peut-être pas tout à fait originale, mais elle s'en rapproche suffisamment.", "Version of the gulls of life romhack used during game randomization. Please keep in mind that bugfixes will be included if there are any, so the romhack version may not be completely original, but close enough."],
             "options": {
                 2: {
-                    "1.0_1.1": ["v1.0/1.1 (Dernière)", "v1.0/1.1 (Latest)"],
+                    "1.0.3": ["v1.0.3 (Dernière)", "v1.0.3 (Latest)"],
+                    "1.0.2": "v1.0.2",
+                    "1.0.1": "v1.0.1",
+                    "1.0.0": "v1.0.0",
+                    "1.0_1.1": "v1.0/1.1",
                     "1.0_1": "v1.0/1",
                 },
                 3: {
@@ -20,11 +24,11 @@ SETTINGS = {
                     "0.3.1": "v0.3.1",
                     "0.3": "v0.3",
                     "0.2": "v0.2",
-                    "0.1": "v0.1 (All text is in french)"
+                    "0.1": ["v0.1 (Tout le texte est en français)", "v0.1 (All text is in french)"]
                 },
                 4: {
                     "dev_a94368d": ["Version de développement (commit a94368d)", "Dev Build (Commit a94368d)"],
-                    "dev": ["Version de développement (dernière modification)", "Dev Build (Latest Commit)"],
+                    "dev_695128f": ["Version de développement (commit 695128f)", "Dev Build (Commit 695128f)"],
                     "prototype": ["Version prototype", "Prototype Build"]
                 }
             },
@@ -64,6 +68,12 @@ SETTINGS = {
             "description": ["Lorsque cette fonctionnalité est activée, vous découvrirez des cinématiques mettant en scène Marin la mouette et d'autres personnages au sein de l'objet d'interaction « Ballade ». Par défaut, cette fonctionnalité est désactivée, car son implémentation dans un contexte aléatoire n'a pas de sens. N'activez cette fonctionnalité que si c'est la première fois que vous jouez à « Gulls of Life ».", "When enabled, you will be greeted with cutscenes from marin the seagull and others within the ballade interaction object. By default, this feature is disabled because it dosen't make sense to have that implemented in rando context. Only enable this feature if this is your first time playing gulls of life."],
             "fr": "Afficher les cinématiques de Ballade"
         },
+        "HUD_at_the_bottom": {
+            "default": False,
+            "compatiable_romhack_builds": FULLGAME_VERSIONS,
+            "description": ["Lorsque cette option est activée, le HUD sera déplacé vers le bas, comme dans *Link's Awakening*. Selon la version que vous choisissez, l'activation de cette option peut entraîner des bugs ; veuillez donc bien y réfléchir avant de l'activer.", "When enabled, the HUD will be moved to the bottom, just like in Link's Awakening. Depending on the version you choose, there may be bugs present when enabling this, so please consider carefully."],
+            "fr": "HUD en bas de page"
+        }
     },
     0: {
         "starting_sword_level": {
@@ -139,7 +149,7 @@ SETTINGS = {
             "not_compatiable_romhack_builds": ["0.2", "0.1"],
             "description": ["Permet de régler le « dream timer » au maximum en modifiant les 2 octets qui le contrôlent pour leur attribuer la valeur 0xff, au lieu de celle calculée à partir du réglage du « dream timer ». Ce réglage entraînera inévitablement des ralentissements dans votre jeu, que ce soit sur une Game Boy originale ou sur l'émulateur BGB ou tout autre émulateur similaire. Veuillez ne pas cocher cette option, sauf si vous souhaitez faire vos propres essais.", "Maxes out the dream timer by modifying 2 bytes responsible for the dream timer to be 0xff instead of what's calculated from the dream timer setting. This setting will absolutely lag your game on a real gameboy and on the bgb emulator or others similar to it. Please do not check this setting unless you want to experiment for yourself."]
         },
-        "starting_island": {
+        "starting_island": { # TODO: Convert this option into an island map feature a user or the rando can change around.
             "default": list(ISLANDS.keys())[0],
             "options": starting_island_options,
             "compatiable_romhack_builds": MOREDUNGEONS_VERSIONS,

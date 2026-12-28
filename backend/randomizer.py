@@ -355,11 +355,17 @@ class Randomizer():
         asm_code = {}
         init_flags = RomGlobalFlags(parsed_sym, asm_code) if patch_data["romhack_version"] not in ["0.1", "0.2"] else None
 
+        # Change the ballade option to have the HUD go to the bottom when the user enables it.
+        if patch_data["HUD_at_the_bottom"] and patch_data["romhack_version"] in FULLGAME_VERSIONS:
+            sig = rom.find(b'GULLSOPT')
+            assert sig >= 0, 'signature GULLSOPT introuvable'
+            rom_data.write_byte(sig + 0x10, 1)
+
         # define assembler things inside the Randomizer class.
         bank_caves: list[int | list[int | list[int]]] = [int(i, 0) for i in json.loads(open("romhack.json").read())]
         obj_modfier = ObjectModifier(asm_code, bank_caves, parsed_sym)
 
-        if settings_copy["shuffle_items"] and has_dev_build():
+        if settings_copy["shuffle_items"] and has_fullgame_build():
             obj_modfier.modify_objects_in_room(0x015) # Remove the bottle from the dream world of lagoon island to prevent conflicts.
             obj_modfier.modify_objects_in_room(0x064) # Same thing with the buried key in the Isle of Echoes.
 
@@ -386,7 +392,7 @@ class Randomizer():
                     [0x424, [arr1]], # d1 entrance
                     [0x418, [arr1]], # d1 miniboss arena
                 ]
-                if has_dev_build():
+                if has_fullgame_build():
                     groups_and_rooms.extend([
                         [0x5aa, [arr1]], # d5 entrance
                         [0x583, [arr1]], # d5 miniboss arena
@@ -404,7 +410,7 @@ class Randomizer():
             "screenTransitionState4", "screenTransitionState5Substate2@state4", "screenTransitionState5Substate1@state4",
             ["interactionCode89", "interactionCode91"], ["vasuScript", "gameCompleteDialogScript"], ["vasu_giveRingBox", "gameCompleteDialog_markGameAsComplete"],
             ["runGaleSeedMenu", "runMapMenu"], ["impaNpc_determineTextAndPositionInHouse@val00", "impaNpc_determineTextAndPositionInHouse@setTextAndPosition"],
-            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "loadRememberedCompanion" if not has_dev_build() else "balladeTunicEditorStart"]]
+            ["runRingMenu", "saveQuitMenu_checkIsGameOver"], ["runSecretListMenu", "loadRememberedCompanion" if not has_fullgame_build() else "balladeTunicEditorStart"]]
         if patch_data["romhack_version"] != "prototype":
             for group in range(2): # Remove outdoor interactions that aren't needed.
                 for i in range(0x00, 0xe0, 0x10):
@@ -425,7 +431,7 @@ class Randomizer():
             tokayArr.extend(["getWildTokayObjectDataIndex", "tokayIslandStolenItems"])
             if settings_copy["shuffle_items"]:
                 tokayArr.append(["balladeNpc01Script", 0x4000])
-                if has_dev_build():
+                if has_fullgame_build():
                     tokayArr.extend(["hasBottle", ["gaspard@idle", "gaspard@gift"]])
 
         endbanks2append = {}
@@ -444,7 +450,7 @@ class Randomizer():
                 bank_caves[getWildTokayObjectDataIndexAddr.bank].append(au)
         bank_caves[0x14] = 0x3c99 # Manually modifying bank 14 because the size of a function in there is oversized.
 
-        if has_dev_build() and not (
+        if has_fullgame_build() and not (
             patch_data["show_ballade_cutscenes"] or patch_data["vanilaize_rom"]
         ):
             eobs = {}

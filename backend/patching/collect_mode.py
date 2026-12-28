@@ -128,7 +128,7 @@ class CollectMode():
             addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
             item_bytes_subid = rom.read_bytes(addr.address_in_rom() + find_address_for_param_helper(item_ids[1], 0), 4)
 
-            if item_ids[0] in [0x41] and has_dev_build(): # We need to change some item ids of all trade items in order to not cause conflict with them.
+            if item_ids[0] in [0x41] and has_fullgame_build(): # We need to change some item ids of all trade items in order to not cause conflict with them.
                 new_ids = self.find_empty_itemids("subscreen1")
                 print([hex(i) for i in new_ids], item_name)
                 if len(new_ids) > 0:

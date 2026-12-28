@@ -166,13 +166,11 @@ ITEMS_DATA = {
     "Heart Container": {
         'classification': ItemClassification.filler,
         'id': 0x2a,
-        'subid': 0x01,
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     },
     "Piece of Heart": {
         'classification': ItemClassification.filler,
         'id': 0x2b,
-        'subid': 0x01,
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     },
     "Zora's Flippers": {
@@ -185,11 +183,7 @@ ITEMS_DATA = {
         'id': 0x4a,
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     },
-    "Potion": {
-        'classification': ItemClassification.useful,
-        'id': 0x2f,
-        'grab_mode': TREASURE_GRAB_TWO_HANDS
-    },
+    # Not adding back the potion (it can be obtained at the shop instead. TODO: randomize item over potion in shop at Mist Island unless Renew Potion in Shop is enabled (make setting happen))
 
     #"Small Key (Maku Path)": {
      #   'classification': ItemClassification.progression,
