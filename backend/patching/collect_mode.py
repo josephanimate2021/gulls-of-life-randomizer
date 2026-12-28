@@ -96,6 +96,13 @@ class CollectMode():
         return [item_id, 0x00]
 
     def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
+        """
+        Main method for modifying an item's collect mode for a location in the game.
+        Parameters:
+            location_name (str): The name of a location.
+            asm_code (dict): A dictionary to place the assembly code for game patching.
+            rom (RomData): A loaded ROM inside the RomData class.
+        """
         item_name = self.patch_data["locations"][location_name]
         grab_mode = ITEMS_DATA[copy(item_name)]['grab_mode']
         item_ids = get_item_id_and_subid(item_name)
@@ -123,7 +130,7 @@ class CollectMode():
         item_addr = GameboyAddress(self.treasureData_addr.bank, self.treasureData_addr.offset + find_address_for_param_helper(item_ids[0], 0))
         item_bytes = rom.read_bytes(item_addr.address_in_rom(), 4)
 
-        if item_bytes[0] == 0x80: # 0x80 is a pointer that goes to an address.
+        if item_bytes[0] == 0x80: # 0x80 is a pointer that goes to an address with a zero after the address.
             offset = simple_hex(item_bytes[2]) + simple_hex(item_bytes[1])
             addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
             item_bytes_subid = rom.read_bytes(addr.address_in_rom() + find_address_for_param_helper(item_ids[1], 0), 4)
@@ -238,34 +245,42 @@ class CollectMode():
                 self.existing_item_collect_subids[location_name] = self.collect_mode[0]
                 return [item_ids[0], self.write_spawn_mode(self.collect_mode[1], self.collect_mode[2], spawn_mode, grab_mode, rom, location_name)]
             except:
-                raise Exception(f"Could not find spawn mode {spawn_mode} for {item_name}. A feature for that will be implemented soon.")
-                # Nothing was found (TODO: Implement this a better way)
-                addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
-                label = self.parsed_sym.find("label_findFromBankAndAddr", addr)
-                all_bytes = rom.read_bytes(addr.address_in_rom(), addr_end.address_in_rom() - addr.address_in_rom())
-                code = ""
-                count = 0
-                collect_mode_len = 0
-                if not isinstance(self.bank_caves[self.treasureData_addr.bank], list):
-                    self.bank_caves[self.treasureData_addr.bank] = []
-                self.bank_caves[self.treasureData_addr.bank].append([addr.offset, addr_end.offset])
-                for i in all_bytes:
-                    if count == 0:
-                        code += "db "
-                    code += f"${i}"
-                    if count != 4:
-                        code += ","
-                        count += 1
-                    else:
-                        collect_mode_len += 1
-                        count = 0
-                        code += "\n"
+                # Nothing was found (TODO: testing)
                 if item_name not in self.collect_mode_lens:
-                    self.collect_mode_lens[item_name] = collect_mode_len
-                self.collect_mode_lens[item_name] += 1
-                asm_code[f"{self.tbank}/{self.toffset}/"] = f"dw {label}"
-                asm_code[f"{self.tbank}//{label}"] = code
-                self.existing_item_collect_subids[location_name] = self.collect_mode_lens[item_name]
+                    self.collect_mode_lens[item_name] = []
+                    code = ""
+                    addr = GameboyAddress(self.treasureData_addr.bank, int(offset, 16))
+                    label = self.parsed_sym.find("label_findFromBankAndAddr", addr)
+                    all_bytes = []
+                    count = 0
+                    coount = 0
+                    
+                    if not isinstance(self.bank_caves[self.treasureData_addr.bank], list):
+                        self.bank_caves[self.treasureData_addr.bank] = []
+                    self.bank_caves[self.treasureData_addr.bank].append([addr.offset, addr_end.offset])
+
+                    spawn_modes = TREASURE_SPAWN_MODES_IN_ORDER[1:]
+                    while count != len(spawn_modes):
+                        current_mode = spawn_modes[count] if coount != item_ids[1] else TREASURE_SPAWN_INSTANT
+                        bytes1 = bytearray(current_mode + grab_mode + TREASURE_SET_ITEM_ROOM_FLAG)
+                        bytes1.extend(item_bytes_subid[1:]) # Change item parameters to match the item's subid.
+                        self.collect_mode_lens[item_name].append(current_mode)
+                        if coount != item_ids[1]:
+                            count += 1
+                        coount += 1
+                        all_bytes.append(bytes1)
+                        addr += 4
+
+                    for i in all_bytes:
+                        code += "db "
+                        for j in i:
+                            code += f"${simple_hex(int(j))},"
+                        code = code[:len(code) - 1] + "\n"
+
+                    asm_code[f"{self.tbank}/{offset}/"] = f"db $80\ndw {label}\ndb $00"
+                    asm_code[f"{self.tbank}//{label}"] = code
+
+                self.existing_item_collect_subids[location_name] = self.collect_mode_lens[item_name].index(spawn_mode)
                 return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
         else:
@@ -285,5 +300,7 @@ class CollectMode():
                         return self.existing_item_collect_subids[location_name]
 
     def finalize_bank_caves(self):
-        if isinstance(self.bank_caves[self.treasureData_addr.bank], list):
+        if isinstance(self.bank_caves[self.treasureData_addr.bank], list) and self.bank_caves[self.treasureData_addr.bank][
+            len(self.bank_caves[self.treasureData_addr.bank]) - 1
+        ] != self.eob:
             self.bank_caves[self.treasureData_addr.bank].append(self.eob)

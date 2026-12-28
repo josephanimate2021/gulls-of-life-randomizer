@@ -329,8 +329,7 @@ locations_data = {
         "dungeon": 2,
         "shortName": "d2SmallKeyDrop",
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
-        "compatiable_versions": MOREDUNGEONS_VERSIONS,
-        "randomized": False
+        "compatiable_versions": MOREDUNGEONS_VERSIONS
     },
     "Toy Chest: Chest Across Pit": {
         "vanila_item": get_item_names_from_dungeon(2)[2],
@@ -503,7 +502,6 @@ locations_data = {
         "compatiable_versions": FULLGAME_VERSIONS,
         "shortName": "d3SmallKeyDrop",
         "dungeon": 3,
-        "randomized": False
     },
     "Murmuring Reef: Compass Chest": {
         "vanila_item": "Rupees (10)",
@@ -635,7 +633,6 @@ locations_data = {
         "treasure_spawn_mode": TREASURE_SPAWN_DROP,
         "compatiable_versions": FULLGAME_VERSIONS,
         "dungeon": 4,
-        "randomized": False
     },
     "Sleeping Forge: Miniboss": {
         "vanila_item": "Cane of Dreams",

@@ -55,6 +55,8 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
                 rom.write_bytes(chest_addr, item_ids)
                 
         shuffle_boss_items(patch_data, parsed_sym, asm_code)
+        if patch_data["romhack_version"] in MOREDUNGEONS_VERSIONS:
+            shuffle_keydrops(patch_data, parsed_sym, asm_code)
         collect_mode.finalize_bank_caves()
         if patch_data["romhack_version"] != "prototype": # Make the mist island fishermen give link a randomized item.
             balladeNpc01ScriptStartAddr = parsed_sym.find("label", "balladeNpc01Script")[0]
@@ -1143,7 +1145,8 @@ def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
     for i in patch_data["locations"].keys():
         d = locations_data[i]
         if "dungeon" in d and maxDungeons < d["dungeon"]:
-            maxDungeons = d["dungeon"]
+            if d["dungeon"] != 11:
+                maxDungeons = d["dungeon"]
     for i in range(maxDungeons + 1):
         if not value_in_index(bossItemTable, i):
             bossItemTable.append(67)
@@ -1169,6 +1172,43 @@ def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
     )
     apply_asm_code(parsed_sym, asm_code, "spawnHeartContainer", "db asm15\ndw spawnBossItem")
 
+def shuffle_keydrops(patch_data: dict, parsed_sym: sym, asm_code: dict):
+    bossItemTable = []
+    maxDungeons = 0
+    for i in patch_data["locations"].keys():
+        d = locations_data[i]
+        if "dungeon" in d and maxDungeons < d["dungeon"]:
+            maxDungeons = d["dungeon"]
+    for i in range(maxDungeons + 1):
+        if not value_in_index(bossItemTable, i):
+            bossItemTable.append(67)
+        bossItemTable[i] = "db $00,$00"
+        for g in patch_data["locations"].keys():
+            d = locations_data[g]
+            if "shortName" in d and d["shortName"] == f"d{i}SmallKeyDrop":
+                bossItemTable[i] = f"dwbe locations.d{i}SmallKeyDrop"
+                break
+    asm_code["15//keyDropsTable"] = '\n'.join(bossItemTable)
+    asm_code["15//dropCustomItem"] = (
+        "push hl\n"
+        "ld hl,keyDropsTable\n"
+        "ld a,(wDungeonIndex)\n"
+        "rst 18\n"
+        "ld b,(hl)\n"
+        "inc hl\n"
+        "ld c,(hl)\n"
+        "call createTreasure\n"
+        "call objectCopyPosition\n"
+        "pop hl\n"
+        "ret"
+    )
+    apply_asm_code(parsed_sym, asm_code, "dropSmallKeyWhenNoEnemiesScript", (
+        "db stopifitemflagset\n" # Stop if already got the key
+        "db checknoenemies\n"
+        "db asm15\n"
+        "dw dropCustomItem\n"
+        "db scriptend"
+    ))
 
 def make_start_quicker(parsed_sym: sym, patch_data: dict, asm_code: dict):
     if patch_data["remove_cinematic_intro_sequence"]:

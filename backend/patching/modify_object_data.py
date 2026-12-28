@@ -257,4 +257,5 @@ class ObjectModifier():
         b = self.group0Map00ObjectDataAddr.bank
         if not isinstance(self.bank_caves[b], list):
             self.bank_caves[b] = []
-        self.bank_caves[b].append(self.eob)
+        if self.bank_caves[b][len(self.bank_caves[b]) - 1] != self.eob:
+            self.bank_caves[b].append(self.eob)
