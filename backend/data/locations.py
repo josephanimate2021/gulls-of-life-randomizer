@@ -571,7 +571,7 @@ locations_data = {
         "vanila_item": "Verse #3",
         "requirements": None,
         "room": 0x536,
-        "shortName": "d3Boss",
+        "shortName": "d3Verse",
         "dungeon": 3,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
@@ -725,6 +725,7 @@ locations_data = {
         "vanila_item": "Verse #4",
         "requirements": None,
         "room": 0x4bf,
+        "shortName": "d4Verse",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
         "dungeon": 4,
@@ -916,6 +917,7 @@ locations_data = {
                 has_small_keys(5, 2)
             ]
         },
+        "shortName": "d5Verse",
         "room": 0x57b,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
@@ -1035,6 +1037,7 @@ locations_data = {
         "vanila_item": "Verse #6",
         "requirements": None,
         "room": 0x454,
+        "shortName": "d6Verse",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
         "randomized": False,
@@ -1162,6 +1165,7 @@ locations_data = {
         "vanila_item": "Verse #7",
         "requirements": None,
         "room": 0x464,
+        "shortName": "d7Verse",
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
         "randomized": False,
@@ -1237,6 +1241,7 @@ locations_data = {
                 },
             ]
         },
+        "shortName": "d8Verse",
         "room": 0x5c4,
         "treasure_spawn_mode": TREASURE_SPAWN_INSTANT,
         "compatiable_versions": FULLGAME_VERSIONS,
