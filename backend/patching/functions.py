@@ -41,17 +41,6 @@ def apply_randomized_locations(rom: RomData, patch_data: dict, settings_copy: di
             if location_data['treasure_spawn_mode'] == TREASURE_SPAWN_CHEST and "room" in location_data:
                 table_addr = parsed_sym.find("label", "chestDataGroupTable")[0]
                 chest_addr = rom.get_chest_addr(location_data['room'], table_addr.bank, table_addr.offset)
-                if (
-                    item_name.startswith("Small Key")
-                    or item_name.startswith("Boss Key")
-                ) and not patch_data["keysanity"]:
-                    item_ids[1] = 0x03
-                if (
-                    item_name.startswith("Dungeon Map")
-                    or item_name.startswith("Compass")
-                ): # TODO: implement compass/map sanity.
-                    item_ids[1] = 0x02
-                print(item_name, item_ids)
                 rom.write_bytes(chest_addr, item_ids)
                 
         shuffle_boss_items(patch_data, parsed_sym, asm_code)
@@ -1139,14 +1128,18 @@ def fill_graveyard_buriedKey_loc(parsed_sym: sym, asm_code: dict):
         "jp interactionDelete\n"
     ))
 
-def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
-    bossItemTable = []
+def getTotalDungeons(patch_data: dict):
     maxDungeons = 0
     for i in patch_data["locations"].keys():
         d = locations_data[i]
         if "dungeon" in d and maxDungeons < d["dungeon"]:
-            if d["dungeon"] != 11:
+            if d["dungeon"] != 8 and d["dungeon"] != 11: # Don't do sleepless tower and snakes burrow.
                 maxDungeons = d["dungeon"]
+    return maxDungeons
+
+def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
+    bossItemTable = []
+    maxDungeons = getTotalDungeons(patch_data)
     for i in range(maxDungeons + 1):
         if not value_in_index(bossItemTable, i):
             bossItemTable.append(67)
@@ -1174,11 +1167,7 @@ def shuffle_boss_items(patch_data: dict, parsed_sym: sym, asm_code: dict):
 
 def shuffle_keydrops(patch_data: dict, parsed_sym: sym, asm_code: dict):
     bossItemTable = []
-    maxDungeons = 0
-    for i in patch_data["locations"].keys():
-        d = locations_data[i]
-        if "dungeon" in d and maxDungeons < d["dungeon"]:
-            maxDungeons = d["dungeon"]
+    maxDungeons = getTotalDungeons(patch_data)
     for i in range(maxDungeons + 1):
         if not value_in_index(bossItemTable, i):
             bossItemTable.append(67)

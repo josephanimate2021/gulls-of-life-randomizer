@@ -1,13 +1,19 @@
+# Commonly used throughout ages.
 TREASURE_SPAWN_INSTANT = 0x00
 TREASURE_SPAWN_POOF = 0x10
 TREASURE_SPAWN_DROP = 0x20
 TREASURE_SPAWN_CHEST = 0x30
+
+# Extras
 TREASURE_SPAWN_DIVE = 0x40
 TREASURE_SPAWN_DIG = 0x50
 TREASURE_SPAWN_DELAYED_CHEST = 0x60
 
-TREASURE_SPAWN_MODES_IN_ORDER = [i for i in range(0x00, 0x70, 0x10)] # 0x00 always being first for archipelago.
-"""Used for collect mode."""
+TREASURE_SPAWN_MODES_ALL_IN_ORDER = [i for i in range(0x00, 0x70, 0x10)] # 0x00 always being first for archipelago.
+"""Used for collect mode if all spawn modes are required."""
+
+TREASURE_SPAWN_MODES_COMMON_IN_ORDER = [i for i in range(0x00, 0x40, 0x10)] # 0x00 always being first for archipelago.
+"""Used for collect mode if only the common spawn modes are required."""
 
 TREASURE_GRAB_INSTANT = 0x00
 TREASURE_GRAB_ONE_HAND = 0x01

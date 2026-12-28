@@ -43,7 +43,6 @@ ITEMS_DATA = {
     "Lantern Of Dreams": {
         'classification': ItemClassification.progression,
         'id': 0x11,
-        'subid': 0x02   ,
         'grab_mode': TREASURE_GRAB_TWO_HANDS                                                                                              
     },
     "Dream Notebook": {
@@ -75,7 +74,6 @@ ITEMS_DATA = {
     "Dawn Bell": {
         'classification': ItemClassification.progression,
         'id': 0x0e,
-        'subid': 0x03,
         'grab_mode': TREASURE_GRAB_TWO_HANDS
     },
     "Seed Shooter": {

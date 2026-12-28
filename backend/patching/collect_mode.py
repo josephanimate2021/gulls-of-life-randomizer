@@ -32,6 +32,7 @@ class CollectMode():
         self.tbank, self.toffset = self.treasureData_addr.__str__().split(":")
         self.eob = self.bank_caves.copy()[self.treasureData_addr.bank]
         self.ocupied_empty_itemids = []
+        self.freed_treasure_space = False
 
         for location_name, location_data in locations_data.items():
             if (
@@ -95,6 +96,37 @@ class CollectMode():
         DEFINES[f"TREASURE_{simple_hex(item_ids[0])}_{simple_hex(item_ids[1])}"] = f"${simple_hex(item_id)}"
         return [item_id, 0x00]
 
+    def free_treasure_space(self, rom: RomData, asm_code: dict):
+        # Free up space on some unused treasures.
+        for s in [[0x0e, 0x03], [0x11, 0x02], 0x13, 0x19, 0x2c, [0x2d, 0x29], 0x45, 0x49, 0x4c, 0x5d, 0x5e]:
+            item_id = s[0] if isinstance(s, list) else s
+            if not isinstance(self.bank_caves[self.treasureData_addr.bank], list):
+                self.bank_caves[self.treasureData_addr.bank] = []
+            addr = self.parsed_sym.find("label", f"treasureObjectData{simple_hex(item_id)}")[0]
+            bank, offset = addr.__str__().split(":")
+            addr_end = (addr + find_address_for_param_helper(s[1], 0)) if isinstance(s, list) else self.parsed_sym.find_addr_end(bank, offset, 0)
+            self.bank_caves[self.treasureData_addr.bank].append([addr.offset, addr_end.offset])
+            item_bytes = rom.read_bytes(addr.address_in_rom() + find_address_for_param_helper(s[1], 0), 4 if item_id != 0x2d else find_address_for_param_helper(5, 0)) if item_id in [0x0e, 0x11, 0x2d] else [0x80, 0x00, 0x00, 0x00]
+            if item_id != 0x2d:
+                rom.write_bytes(self.treasureData_addr.address_in_rom() + find_address_for_param_helper(item_id, 0), item_bytes)
+            elif False: # TODO: is this the reason on why the compiler is getting an error?
+                asm_code[f"{self.tbank}/{simple_hex(self.treasureData_addr.offset + find_address_for_param_helper(item_id, 0), 4)}/"] = "db $80\ndw ringObjects\ndb $00"
+                code = ""
+                i = 0
+                for d in item_bytes:
+                    if i == 0:
+                        code += "db "
+                    code += f"${simple_hex(int(d))}"
+                    if i != 3:
+                        code += ","
+                        i += 1
+                    else:
+                        code += "\n"
+                        i = 0
+                asm_code[f"{self.tbank}//ringObjects"] = code[:len(code) - 1]
+
+        self.freed_treasure_space = True
+
     def get_item_id_and_subid(self, location_name: str, asm_code: dict, rom: RomData):
         """
         Main method for modifying an item's collect mode for a location in the game.
@@ -103,6 +135,8 @@ class CollectMode():
             asm_code (dict): A dictionary to place the assembly code for game patching.
             rom (RomData): A loaded ROM inside the RomData class.
         """
+        if not self.freed_treasure_space:
+            self.free_treasure_space(rom, asm_code)
         item_name = self.patch_data["locations"][location_name]
         grab_mode = ITEMS_DATA[copy(item_name)]['grab_mode']
         item_ids = get_item_id_and_subid(item_name)
@@ -150,7 +184,6 @@ class CollectMode():
                                     return self.modify_item_data(id_to_use, item_bytes_subid, rom, item_ids)
 
             if item_ids[0] == 0x28:
-                spawn_modes_in_order = [TREASURE_SPAWN_INSTANT, TREASURE_SPAWN_CHEST] # Instant goes first because of archipelago.
                 if not self.rupee_collect_modes:
                     self.rupee_collect_modes = {}
                     all_rupee_bytes = rom.read_bytes(addr.address_in_rom(), find_address_for_param_helper(9, 0))
@@ -161,7 +194,7 @@ class CollectMode():
                     treasureObjectData28AddrEnd = self.parsed_sym.find_addr_end(bank, offset, 0)
                     self.bank_caves[self.treasureData_addr.bank].append([treasureObjectData28Addr.offset, treasureObjectData28AddrEnd.offset])
                     asm_code[f"{self.tbank}/{simple_hex(int(self.toffset, 16) + find_address_for_param_helper(0x28, 0), 4)}/"] = "db $80\ndw rupeeObjects\ndb $00"
-                    for a in spawn_modes_in_order:
+                    for a in TREASURE_SPAWN_MODES_COMMON_IN_ORDER:
                         self.rupee_collect_modes[a] = []
                         arr = []
                         i = 0
@@ -189,11 +222,11 @@ class CollectMode():
                             for c in b:
                                 code += f"${simple_hex(c)},"
                             code = code[:len(code) - 1] + "\n"
-                    asm_code[f"{self.tbank}//rupeeObjects"] = code
+                    asm_code[f"{self.tbank}//rupeeObjects"] = code[:len(code) - 1]
 
                 self.existing_item_collect_subids[location_name] = (
-                    ((spawn_modes_in_order.index(spawn_mode) * 0x09) + item_ids[1]) 
-                    if spawn_mode in spawn_modes_in_order else item_ids[1]
+                    ((TREASURE_SPAWN_MODES_COMMON_IN_ORDER.index(spawn_mode) * 0x09) + item_ids[1]) 
+                    if spawn_mode in TREASURE_SPAWN_MODES_COMMON_IN_ORDER else item_ids[1]
                 )
                 return [item_ids[0], self.existing_item_collect_subids[location_name]]
 
@@ -259,7 +292,7 @@ class CollectMode():
                         self.bank_caves[self.treasureData_addr.bank] = []
                     self.bank_caves[self.treasureData_addr.bank].append([addr.offset, addr_end.offset])
 
-                    spawn_modes = TREASURE_SPAWN_MODES_IN_ORDER[1:]
+                    spawn_modes = TREASURE_SPAWN_MODES_COMMON_IN_ORDER[1:]
                     while count != len(spawn_modes):
                         current_mode = spawn_modes[count] if coount != item_ids[1] else TREASURE_SPAWN_INSTANT
                         bytes1 = bytearray(current_mode + grab_mode + TREASURE_SET_ITEM_ROOM_FLAG)
@@ -278,7 +311,7 @@ class CollectMode():
                         code = code[:len(code) - 1] + "\n"
 
                     asm_code[f"{self.tbank}/{offset}/"] = f"db $80\ndw {label}\ndb $00"
-                    asm_code[f"{self.tbank}//{label}"] = code
+                    asm_code[f"{self.tbank}//{label}"] = code[:len(code) - 1]
 
                 self.existing_item_collect_subids[location_name] = self.collect_mode_lens[item_name].index(spawn_mode)
                 return [item_ids[0], self.existing_item_collect_subids[location_name]]
